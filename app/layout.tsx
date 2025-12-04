@@ -13,13 +13,12 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "School of Business Timetable",
-  description: "PNG Unitech School of Business Timetable",
+  title: "Papua New Guinea University of Technology",
+  description: "PNG Unitech Centralized Timetable",
 
   icons: {
     icon: "/images/logo.jpeg",
-    apple: "/images/logo.jpeg",
-    shortcut: "/images/logo.jpeg",
+ 
   },
 };
 

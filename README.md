@@ -1,33 +1,114 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Unitech Timetable Management System
+
+A comprehensive timetable scheduling and management system built with Next.js 15, TypeScript, and IndexedDB for Papua New Guinea University of Technology (Unitech).
+
+## Features
+
+- **Intelligent Scheduling**: Automated timetable generation with conflict detection
+- **Resource Management**: Manage departments, programs, courses, faculty, rooms, and students
+- **Conflict Detection**: Real-time validation for time slot, room, and faculty conflicts
+- **Multi-Program Support**: Joint sessions and split class scheduling
+- **Attendance Tracking**: QR code-based attendance system with real-time scanning
+- **Report Generation**: Export timetables to PDF, Excel, or print with advanced filtering
+- **Bulk Import**: CSV bulk import for students and other entities
+- **Responsive UI**: Modern, mobile-friendly interface with dark mode support
 
 ## Getting Started
 
-First, run the development server:
+### Prerequisites
 
+- Node.js 18+ or higher
+- pnpm (recommended) or npm
+
+### Installation
+
+1. Clone the repository:
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+git clone <repository-url>
+cd unitechtimetable
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+2. Install dependencies:
+```bash
+pnpm install
+```
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+3. Run the development server:
+```bash
+pnpm dev
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+4. Open [http://localhost:3000](http://localhost:3000) in your browser
 
-## Learn More
+### Building for Production
 
-To learn more about Next.js, take a look at the following resources:
+```bash
+pnpm build
+pnpm start
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Project Structure
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```
+├── app/                    # Next.js app directory
+├── components/            # React components
+│   ├── modals/           # Modal dialogs and forms
+│   ├── sections/         # Main section components
+│   └── common/           # Reusable UI components
+├── hooks/                # Custom React hooks
+├── services/             # Business logic and data services
+├── types/                # TypeScript type definitions
+├── utils/                # Utility functions and helpers
+├── public/               # Static assets
+└── prisma/               # Database schema
+
+```
+
+## Technology Stack
+
+- **Framework**: Next.js 15.4.2 with App Router
+- **Language**: TypeScript 5
+- **UI**: React 19, Tailwind CSS 4, Framer Motion
+- **Database**: IndexedDB (client-side)
+- **Icons**: Lucide React
+- **Forms**: React Hook Form with Zod validation
+- **Reports**: jsPDF, XLSX, html2canvas
+- **QR Codes**: qrcode, jsQR
+- **Testing**: Vitest, Playwright
+
+## Key Features Details
+
+### Conflict Detection
+- Room conflicts (same time, day, room)
+- Faculty conflicts (same time, day, faculty)
+- Course conflicts (same time, day, course, year level)
+- Pre-save validation with clear error messages
+
+### Joint Sessions
+- Schedule multiple courses together
+- Multi-program support with different year levels
+- Shared resources (room, faculty)
+
+### Split Classes
+- Divide large classes into smaller groups
+- Different rooms or faculty for each group
+- Automatic student distribution
+
+### Attendance System
+- Generate QR codes for time slots
+- Scan QR codes for student attendance
+- Real-time attendance tracking
+- Attendance reports and analytics
+
+### Report Generation
+- Filter by programs, courses, faculty, rooms, semesters, year levels, and days
+- Export to PDF, Excel, or print
+- Professional formatting with institution logo
+- Customizable date ranges
+
+## License
+
+Private - Papua New Guinea University of Technology
 
 ## Deploy on Vercel
 

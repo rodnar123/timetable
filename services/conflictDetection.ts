@@ -38,6 +38,13 @@ export interface UniversalTimeSlotData {
   // For joint sessions - array of course IDs
   jointCourses?: string[];
   
+  // For joint sessions - array of program/year level combinations
+  programGroups?: Array<{
+    id: string;
+    programId: string;
+    yearLevel: number;
+  }>;
+  
   // Metadata
   excludeSlotId?: string; // For updates
 }
@@ -329,92 +336,72 @@ export class UniversalConflictDetector {
           });
         }
 
-        // ENHANCED: Student conflicts for each course in the joint session
-        if (slotData.jointCourses && slotData.jointCourses.length > 0) {
+        // CRITICAL: Check if same course is already scheduled for the same program/year level
+        if (slotData.jointCourses && slotData.jointCourses.length > 0 && slotData.programGroups) {
           for (const courseId of slotData.jointCourses) {
-            // Check if any course in joint session conflicts with existing course
-            if (courseId === existingSlot.courseId && 
-                slotData.yearLevel === existingSlot.yearLevel) {
-              conflicts.push({
-                type: 'course',
-                severity: 'error',
-                message: `Year ${slotData.yearLevel} students already have "${this.getCourseName(courseId)}" scheduled. Cannot include in joint session.`,
-                conflictingSlot: existingSlot
-              });
+            // Check if this course conflicts with existing slots for ANY of the program/year combinations
+            for (const progGroup of slotData.programGroups) {
+              if (courseId === existingSlot.courseId && 
+                  progGroup.yearLevel === existingSlot.yearLevel) {
+                const programInfo = `Program Year ${progGroup.yearLevel}`;
+                conflicts.push({
+                  type: 'program',
+                  severity: 'error',
+                  message: `❌ ${programInfo} students already have "${this.getCourseName(courseId)}" scheduled. Cannot include this program/year in joint session.`,
+                  conflictingSlot: existingSlot
+                });
+              }
             }
           }
         }
 
-        // CRITICAL: Student availability conflicts - Must check ALL existing commitments
-        // Joint sessions require ALL students to be free
-        if (slotData.yearLevel === existingSlot.yearLevel &&
-            slotData.departmentId === existingSlot.departmentId) {
-          
-          // If existing slot is a split class, only half the students are busy
-          if (existingSlot.groupType === GroupType.Split) {
-            conflicts.push({
-              type: 'course',
-              severity: 'warning',
-              message: `Year ${slotData.yearLevel} students are partially occupied with a split class. Verify student availability for joint session.`,
-              conflictingSlot: existingSlot
-            });
-          } 
-          // If existing slot is regular or another joint session, all students are busy
-          else if (existingSlot.groupType !== GroupType.Joint || 
-                   existingSlot.groupId !== slotData.groupId) {
-            conflicts.push({
-              type: 'course',
-              severity: 'error',
-              message: `Year ${slotData.yearLevel} students are not available - they have "${this.getCourseName(existingSlot.courseId)}" scheduled`,
-              conflictingSlot: existingSlot
-            });
+        // CRITICAL: Check program/year level availability for each program in joint session
+        if (slotData.programGroups && slotData.programGroups.length > 0) {
+          for (const progGroup of slotData.programGroups) {
+            // Check if this program/year level is already busy at this time
+            if (progGroup.yearLevel === existingSlot.yearLevel) {
+              
+              // If existing slot is a split class, only half the students are busy
+              if (existingSlot.groupType === GroupType.Split) {
+                conflicts.push({
+                  type: 'program',
+                  severity: 'warning',
+                  message: `Year ${progGroup.yearLevel} students are partially occupied with a split class. Verify availability for joint session.`,
+                  conflictingSlot: existingSlot
+                });
+              } 
+              // If existing slot is regular or another joint session, all students are busy
+              else if (existingSlot.groupType !== GroupType.Joint || 
+                       existingSlot.groupId !== slotData.groupId) {
+                conflicts.push({
+                  type: 'program',
+                  severity: 'error',
+                  message: `Year ${progGroup.yearLevel} students are not available - they have "${this.getCourseName(existingSlot.courseId)}" scheduled`,
+                  conflictingSlot: existingSlot
+                });
+              }
+            }
           }
-        }
-
-        // ENHANCED: Cross-department joint session conflicts
-        if (slotData.yearLevel === existingSlot.yearLevel &&
-            slotData.departmentId !== existingSlot.departmentId) {
-          // Check if students might be enrolled in both departments (interdisciplinary courses)
-          conflicts.push({
-            type: 'course',
-            severity: 'warning',
-            message: `Potential conflict with Year ${slotData.yearLevel} interdisciplinary students who may be enrolled in both departments`,
-            conflictingSlot: existingSlot
-          });
         }
       }
     }
 
-    // ADDITIONAL: Validate joint session requirements
-    if (slotData.jointCourses && slotData.jointCourses.length < 2) {
+    // VALIDATION: Ensure at least 2 program/year level combinations
+    if (!slotData.programGroups || slotData.programGroups.length < 2) {
       conflicts.push({
-        type: 'course',
+        type: 'program',
         severity: 'error',
-        message: 'Joint sessions require at least 2 courses. Please add more courses.'
+        message: 'Joint sessions require at least 2 program/year level combinations. Please add more.'
       });
     }
 
-    // ADDITIONAL: Check if courses are compatible for joint session
-    if (slotData.jointCourses && slotData.jointCourses.length >= 2) {
-      const courseDetails = slotData.jointCourses.map(id => this.courses.find(c => c.id === id)).filter(Boolean);
-      const yearLevels = new Set(courseDetails.map(c => c!.yearLevel));
-      const departments = new Set(courseDetails.map(c => c!.departmentId));
-      
-      if (yearLevels.size > 1) {
-        conflicts.push({
-          type: 'course',
-          severity: 'error',
-          message: 'All courses in joint session must be for the same year level'
-        });
-      }
-      
-      if (departments.size > 1) {
-        conflicts.push({
-          type: 'course',
-          severity: 'warning',
-          message: 'Joint session includes courses from different departments. Verify compatibility.'
-        });
-      }
+    // VALIDATION: Ensure course is selected
+    if (!slotData.jointCourses || slotData.jointCourses.length === 0) {
+      conflicts.push({
+        type: 'course',
+        severity: 'error',
+        message: 'Joint sessions require one course to be selected.'
+      });
     }
 
     return conflicts;
@@ -504,146 +491,49 @@ export class UniversalConflictDetector {
             });
           }
 
-          // ENHANCED: Course conflict detection for split classes
-          if (slotData.courseId === existingSlot.courseId && 
-              slotData.yearLevel === existingSlot.yearLevel) {
+          // PROGRAM-LEVEL CONFLICT: Check if program/year students have conflicting courses
+          // Split tutorial groups can be alongside lectures/labs of the SAME course
+          // But they CANNOT be alongside other courses for the same program/year
+          if (slotData.yearLevel === existingSlot.yearLevel &&
+              slotData.departmentId === existingSlot.departmentId) {
             
-            // If existing is also a split class of the same course, it's okay (same split session)
-            if (existingSlot.groupType === GroupType.Split && 
-                existingSlot.groupId === slotData.groupId) {
+            // If it's the SAME course, it's allowed (students attend both lecture and tutorial)
+            if (slotData.courseId === existingSlot.courseId) {
+              // Skip - this is intentional (same course, different lesson type)
               continue;
             }
-            // If existing is regular class of same course, it conflicts
-            else if (existingSlot.groupType !== GroupType.Split) {
-              conflicts.push({
-                type: 'course',
-                severity: 'error',
-                message: `${group.name}: Cannot split "${this.getCourseName(slotData.courseId)}" - Year ${slotData.yearLevel} students already have this course as a regular class`,
-                conflictingSlot: existingSlot
-              });
-            }
-            // If existing is different split class of same course, warn about confusion
-            else {
-              conflicts.push({
-                type: 'course',
-                severity: 'warning',
-                message: `${group.name}: Another split class session exists for the same course. Verify this is intentional.`,
-                conflictingSlot: existingSlot
-              });
-            }
-          }
-
-          // ENHANCED: Student availability for split classes
-          // Split classes divide students, so check for other commitments more carefully
-          if (slotData.yearLevel === existingSlot.yearLevel &&
-              slotData.departmentId === existingSlot.departmentId &&
-              slotData.courseId !== existingSlot.courseId) {
             
-            // If existing is joint session, all students are occupied
+            // If it's a DIFFERENT course, check for student conflicts
+            // Students in this program/year cannot have overlapping courses
             if (existingSlot.groupType === GroupType.Joint) {
+              // Joint session takes entire program/year - students all have same schedule
               conflicts.push({
-                type: 'course',
+                type: 'program',
                 severity: 'error',
-                message: `${group.name}: Year ${slotData.yearLevel} students are unavailable - they have a joint session scheduled`,
+                message: `❌ ${group.name}: Year ${slotData.yearLevel} students in this program have a joint session scheduled - they're unavailable for other courses`,
                 conflictingSlot: existingSlot
               });
             }
-            // If existing is regular class, all students are occupied
-            else if (existingSlot.groupType !== GroupType.Split) {
+            else if (existingSlot.groupType === GroupType.Split) {
+              // Another split class - warn as students might overlap
               conflicts.push({
-                type: 'course',
-                severity: 'error',
-                message: `${group.name}: Year ${slotData.yearLevel} students are unavailable - they have "${this.getCourseName(existingSlot.courseId)}" scheduled`,
-                conflictingSlot: existingSlot
-              });
-            }
-            // If existing is another split class, warn about potential overlap
-            else {
-              conflicts.push({
-                type: 'course',
+                type: 'program',
                 severity: 'warning',
-                message: `${group.name}: Some Year ${slotData.yearLevel} students may be occupied with another split class. Verify student group assignments don't overlap.`,
+                message: `⚠️ ${group.name}: Year ${slotData.yearLevel} students might have another split class at this time (${this.getCourseName(existingSlot.courseId)})`,
+                conflictingSlot: existingSlot
+              });
+            }
+            else {
+              // Regular class for different course - students unavailable
+              conflicts.push({
+                type: 'program',
+                severity: 'error',
+                message: `❌ ${group.name}: Year ${slotData.yearLevel} students are scheduled for "${this.getCourseName(existingSlot.courseId)}" at this time`,
                 conflictingSlot: existingSlot
               });
             }
           }
         }
-      }
-    }
-
-    // ENHANCED: Check for conflicts between split groups within the same split class
-    for (let i = 0; i < slotData.splitGroups.length; i++) {
-      for (let j = i + 1; j < slotData.splitGroups.length; j++) {
-        const group1 = slotData.splitGroups[i];
-        const group2 = slotData.splitGroups[j];
-        
-        const start1 = new Date(`1970/01/01 ${group1.startTime || slotData.startTime}`).getTime();
-        const end1 = new Date(`1970/01/01 ${group1.endTime || slotData.endTime}`).getTime();
-        const start2 = new Date(`1970/01/01 ${group2.startTime || slotData.startTime}`).getTime();
-        const end2 = new Date(`1970/01/01 ${group2.endTime || slotData.endTime}`).getTime();
-        
-        // Check if times overlap
-        if (start1 < end2 && end1 > start2) {
-          // CRITICAL: Faculty conflict between groups in same split class
-          const faculty1 = group1.facultyId || slotData.facultyId;
-          const faculty2 = group2.facultyId || slotData.facultyId;
-          
-          if (faculty1 && faculty2 && faculty1 === faculty2) {
-            conflicts.push({
-              type: 'faculty',
-              severity: 'error',
-              message: `Faculty member cannot teach both ${group1.name} and ${group2.name} at overlapping times within the same split class`
-            });
-          }
-          
-          // CRITICAL: Room conflict between groups in same split class
-          const room1 = group1.roomId || slotData.roomId;
-          const room2 = group2.roomId || slotData.roomId;
-          
-          if (room1 && room2 && room1 === room2) {
-            conflicts.push({
-              type: 'room',
-              severity: 'error',
-              message: `Room cannot be used by both ${group1.name} and ${group2.name} at overlapping times`
-            });
-          }
-        }
-      }
-    }
-
-    // ADDITIONAL: Validate split group configurations
-    const roomIds = new Set();
-    const facultyIds = new Set();
-    
-    for (const group of slotData.splitGroups) {
-      const roomId = group.roomId || slotData.roomId;
-      const facultyId = group.facultyId || slotData.facultyId;
-      
-      // Check for duplicate room assignments at the same time
-      if (roomId) {
-        if (roomIds.has(roomId)) {
-          // Only error if groups have overlapping times
-          const hasOverlappingTimes = slotData.splitGroups.some((otherGroup, idx) => {
-            if (otherGroup === group) return false;
-            const groupTime = group.startTime || slotData.startTime;
-            const otherTime = otherGroup.startTime || slotData.startTime;
-            return groupTime === otherTime; // Simple same-time check
-          });
-          
-          if (hasOverlappingTimes) {
-            conflicts.push({
-              type: 'room',
-              severity: 'warning',
-              message: `Multiple groups are assigned to the same room at the same time. This is only valid if they have different time slots.`
-            });
-          }
-        }
-        roomIds.add(roomId);
-      }
-      
-      // Track faculty assignments for optimization suggestions
-      if (facultyId) {
-        facultyIds.add(facultyId);
       }
     }
 
@@ -660,6 +550,16 @@ export class UniversalConflictDetector {
     const start = new Date(`1970/01/01 ${slotData.startTime}`).getTime();
     const end = new Date(`1970/01/01 ${slotData.endTime}`).getTime();
     const durationMinutes = (end - start) / (1000 * 60);
+    const durationHours = durationMinutes / 60;
+    
+    // UNITECH CONSTRAINT: Each session type must be exactly 2 hours
+    if (durationHours !== 2) {
+      conflicts.push({
+        type: 'time',
+        severity: 'error',
+        message: `❌ PNG Unitech Requirement: Each session must be exactly 2 hours. This session is ${durationHours} hours. Please adjust start/end times.`
+      });
+    }
     
     if (durationMinutes < 30) {
       conflicts.push({
@@ -672,6 +572,17 @@ export class UniversalConflictDetector {
         type: 'time',
         severity: 'warning',
         message: 'Class duration is more than 4 hours. Consider splitting into multiple sessions.'
+      });
+    }
+
+    // UNITECH CONSTRAINT: Verify session type is valid
+    const validSessionTypes = ['lecture', 'tutorial', 'lab', 'practical', 'project'];
+    const slotType = (slotData as any).type?.toLowerCase();
+    if (slotType && !validSessionTypes.includes(slotType)) {
+      conflicts.push({
+        type: 'time',
+        severity: 'error',
+        message: `Invalid session type "${(slotData as any).type}". Must be one of: ${validSessionTypes.join(', ')}`
       });
     }
 
@@ -763,21 +674,27 @@ export const convertToUniversalData = {
     excludeSlotId: formData.id
   }),
 
-  // For joint session forms
+  // For joint session forms - ONE course to MULTIPLE programs/year levels
   fromJointSession: (formData: any): UniversalTimeSlotData => ({
     dayOfWeek: formData.dayOfWeek,
     startTime: formData.startTime,
     endTime: formData.endTime,
     academicYear: formData.academicYear,
     semester: formData.semester,
-    yearLevel: typeof formData.yearLevel === 'string' ? parseInt(formData.yearLevel) : formData.yearLevel,
+    // For joint sessions with multiple program/year levels, we need to check conflicts for each
+    // Use the highest year level from programGroups as representative, or default to 1
+    yearLevel: formData.programGroups && formData.programGroups.length > 0 
+      ? Math.max(...formData.programGroups.map((g: any) => g.yearLevel)) 
+      : 1,
     facultyId: formData.facultyId,
     roomId: formData.roomId,
     departmentId: formData.departmentId,
     groupType: GroupType.Joint,
     groupId: formData.groupId,
     operation: 'joint' as const,
-    jointCourses: formData.courses || [],
+    // Store single course with program groups info for validation
+    jointCourses: [formData.courseId], // Single course
+    programGroups: formData.programGroups || [], // Multiple program/year level combinations
     excludeSlotId: formData.id
   }),
 

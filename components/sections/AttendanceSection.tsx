@@ -202,77 +202,98 @@ export default function AttendanceSection({
     <motion.div
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
-      className="space-y-6"
+      className="space-y-8"
     >
       {/* Header */}
-      <div className="flex justify-between items-center">
+      <motion.div initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-6">
         <div>
-          <h2 className="text-3xl font-bold text-gray-800">Attendance Tracking</h2>
-          <p className="text-gray-600 mt-1">Mark and manage student attendance</p>
+          <h1 className="text-4xl font-bold bg-gradient-to-r from-teal-600 to-teal-800 bg-clip-text text-transparent mb-2">Attendance Tracking</h1>
+          <p className="text-slate-600 font-medium">Mark and manage student attendance</p>
         </div>
-        <button
+        <motion.button
+          whileHover={{ scale: 1.05, y: -2 }}
+          whileTap={{ scale: 0.95 }}
           onClick={() => setShowReportModal(true)}
-          className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors flex items-center gap-2"
+          className="px-6 py-3 bg-gradient-to-r from-teal-600 to-teal-700 text-white rounded-xl hover:shadow-lg transition-all flex items-center gap-2 font-semibold shadow-md"
         >
-          <FileText className="w-4 h-4" />
+          <FileText className="w-5 h-5" />
           Generate Report
-        </button>
-      </div>
+        </motion.button>
+      </motion.div>
 
       {/* Quick Stats */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-        <div className="bg-white rounded-lg shadow p-4">
-          <div className="flex items-center justify-between">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+        <motion.div whileHover={{ y: -6 }} className="bg-gradient-to-br from-teal-50 to-teal-100 rounded-2xl shadow-lg p-6 border border-teal-200">
+          <div className="flex items-center justify-between mb-4">
             <div>
-              <p className="text-sm text-gray-600">Today's Classes</p>
-              <p className="text-2xl font-bold text-gray-800">{quickStats.totalClassesToday}</p>
-              <p className="text-sm text-gray-500">{quickStats.markedClasses} marked</p>
+              <p className="text-sm font-semibold text-teal-700 uppercase tracking-wide">Today's Classes</p>
+              <p className="text-4xl font-bold text-teal-900 mt-2">{quickStats.totalClassesToday}</p>
             </div>
-            <Calendar className="w-8 h-8 text-blue-500" />
-          </div>
-        </div>
-        <div className="bg-white rounded-lg shadow p-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-sm text-gray-600">Present Today</p>
-              <p className="text-2xl font-bold text-green-600">{quickStats.studentsPresent}</p>
+            <div className="w-14 h-14 bg-teal-600 rounded-xl flex items-center justify-center">
+              <Calendar className="w-7 h-7 text-white" />
             </div>
-            <CheckCircle className="w-8 h-8 text-green-500" />
           </div>
-        </div>
-        <div className="bg-white rounded-lg shadow p-4">
-          <div className="flex items-center justify-between">
+          <div className="w-full bg-teal-200 rounded-full h-2">
+            <div className="bg-teal-600 h-2 rounded-full" style={{width: '75%'}}></div>
+          </div>
+        </motion.div>
+        <motion.div whileHover={{ y: -6 }} className="bg-gradient-to-br from-green-50 to-green-100 rounded-2xl shadow-lg p-6 border border-green-200">
+          <div className="flex items-center justify-between mb-4">
             <div>
-              <p className="text-sm text-gray-600">Absent Today</p>
-              <p className="text-2xl font-bold text-red-600">{quickStats.studentsAbsent}</p>
+              <p className="text-sm font-semibold text-green-700 uppercase tracking-wide">Present Today</p>
+              <p className="text-4xl font-bold text-green-900 mt-2">{quickStats.studentsPresent}</p>
             </div>
-            <XCircle className="w-8 h-8 text-red-500" />
+            <div className="w-14 h-14 bg-green-600 rounded-xl flex items-center justify-center">
+              <CheckCircle className="w-7 h-7 text-white" />
+            </div>
           </div>
-        </div>
-        <div className="bg-white rounded-lg shadow p-4">
-          <div className="flex items-center justify-between">
+          <div className="w-full bg-green-200 rounded-full h-2">
+            <div className="bg-green-600 h-2 rounded-full" style={{width: '80%'}}></div>
+          </div>
+        </motion.div>
+        <motion.div whileHover={{ y: -6 }} className="bg-gradient-to-br from-red-50 to-red-100 rounded-2xl shadow-lg p-6 border border-red-200">
+          <div className="flex items-center justify-between mb-4">
             <div>
-              <p className="text-sm text-gray-600">Avg. Attendance</p>
-              <p className="text-2xl font-bold text-gray-800">
+              <p className="text-sm font-semibold text-red-700 uppercase tracking-wide">Absent Today</p>
+              <p className="text-4xl font-bold text-red-900 mt-2">{quickStats.studentsAbsent}</p>
+            </div>
+            <div className="w-14 h-14 bg-red-600 rounded-xl flex items-center justify-center">
+              <XCircle className="w-7 h-7 text-white" />
+            </div>
+          </div>
+          <div className="w-full bg-red-200 rounded-full h-2">
+            <div className="bg-red-600 h-2 rounded-full" style={{width: '60%'}}></div>
+          </div>
+        </motion.div>
+        <motion.div whileHover={{ y: -6 }} className="bg-gradient-to-br from-purple-50 to-purple-100 rounded-2xl shadow-lg p-6 border border-purple-200">
+          <div className="flex items-center justify-between mb-4">
+            <div>
+              <p className="text-sm font-semibold text-purple-700 uppercase tracking-wide">Avg. Attendance</p>
+              <p className="text-4xl font-bold text-purple-900 mt-2">
                 {quickStats.studentsPresent + quickStats.studentsAbsent > 0
                   ? Math.round((quickStats.studentsPresent / (quickStats.studentsPresent + quickStats.studentsAbsent)) * 100)
                   : 0}%
               </p>
             </div>
-            <TrendingUp className="w-8 h-8 text-purple-500" />
+            <div className="w-14 h-14 bg-purple-600 rounded-xl flex items-center justify-center">
+              <TrendingUp className="w-7 h-7 text-white" />
+            </div>
           </div>
-        </div>
+          <div className="w-full bg-purple-200 rounded-full h-2">
+            <div className="bg-purple-600 h-2 rounded-full" style={{width: '85%'}}></div>
+          </div>
+        </motion.div>
       </div>
 
       {/* View Mode Tabs */}
-      <div className="bg-white rounded-xl shadow-lg overflow-hidden">
-        <div className="flex border-b">
+      <div className="bg-gradient-to-br from-slate-50 to-slate-100 rounded-2xl shadow-lg overflow-hidden border border-slate-200">
+        <div className="flex border-b border-slate-200 bg-gradient-to-r from-slate-100 to-slate-50">
           <button
             onClick={() => setViewMode('today')}
-            className={`flex-1 px-4 py-3 font-medium transition-colors ${
+            className={`flex-1 px-4 py-3 font-semibold transition-all duration-200 ${
               viewMode === 'today'
-                ? 'bg-blue-50 text-blue-600 border-b-2 border-blue-600'
-                : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50'
+                ? 'bg-gradient-to-r from-teal-600 to-teal-700 text-white border-b-2 border-teal-800'
+                : 'text-slate-600 hover:text-slate-800 hover:bg-slate-100'
             }`}
           >
             <Calendar className="w-4 h-4 inline mr-2" />
@@ -280,10 +301,10 @@ export default function AttendanceSection({
           </button>
           <button
             onClick={() => setViewMode('history')}
-            className={`flex-1 px-4 py-3 font-medium transition-colors ${
+            className={`flex-1 px-4 py-3 font-semibold transition-all duration-200 ${
               viewMode === 'history'
-                ? 'bg-blue-50 text-blue-600 border-b-2 border-blue-600'
-                : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50'
+                ? 'bg-gradient-to-r from-teal-600 to-teal-700 text-white border-b-2 border-teal-800'
+                : 'text-slate-600 hover:text-slate-800 hover:bg-slate-100'
             }`}
           >
             <Clock className="w-4 h-4 inline mr-2" />

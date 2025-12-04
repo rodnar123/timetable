@@ -90,97 +90,146 @@ export default function Departments({
     <motion.div
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
-      className="space-y-6"
+      className="space-y-8"
     >
-      <div className="flex justify-between items-center">
-        <h2 className="text-3xl font-bold text-gray-800">Departments</h2>
-        <div className="flex gap-2">
-          <button
+      {/* Header Section - Enhanced */}
+      <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-6">
+        <motion.div initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }}>
+          <h1 className="text-4xl font-bold bg-gradient-to-r from-blue-600 to-blue-800 bg-clip-text text-transparent mb-2">
+            Departments
+          </h1>
+          <p className="text-slate-600 font-medium">Manage academic departments and their information</p>
+        </motion.div>
+        <div className="flex flex-wrap gap-3">
+          <motion.button
+            whileHover={{ scale: 1.05, y: -2 }}
+            whileTap={{ scale: 0.95 }}
             onClick={() => setShowImportModal(true)}
-            className="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors flex items-center gap-2"
+            className="flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-green-600 to-green-700 text-white rounded-xl hover:shadow-lg transition-all font-semibold shadow-md"
           >
-            <Upload className="w-4 h-4" />
+            <Upload className="w-5 h-5" />
             Bulk Import
-          </button>
-          <button
+          </motion.button>
+          <motion.button
+            whileHover={{ scale: 1.05, y: -2 }}
+            whileTap={{ scale: 0.95 }}
             onClick={() => openModal('department')}
-            className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors flex items-center gap-2"
+            className="flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-blue-600 to-blue-700 text-white rounded-xl hover:shadow-lg transition-all font-semibold shadow-md"
           >
-            <Plus className="w-4 h-4" />
+            <Plus className="w-5 h-5" />
             Add Department
-          </button>
+          </motion.button>
         </div>
       </div>
 
-      {/* Summary Stats */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-        <div className="bg-white rounded-lg shadow p-4">
-          <div className="flex items-center justify-between">
+      {/* Summary Stats - Enhanced */}
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+        <motion.div
+          whileHover={{ y: -4 }}
+          className="bg-gradient-to-br from-blue-50 to-blue-100 rounded-2xl shadow-lg p-6 border border-blue-200"
+        >
+          <div className="flex items-center justify-between mb-4">
             <div>
-              <p className="text-sm text-gray-600">Total Departments</p>
-              <p className="text-2xl font-bold text-gray-800">{departments.length}</p>
+              <p className="text-sm font-semibold text-blue-700 uppercase tracking-wide">Total Departments</p>
+              <p className="text-4xl font-bold text-blue-900 mt-2">{departments.length}</p>
             </div>
-            <Building2 className="w-8 h-8 text-blue-500" />
+            <div className="w-12 h-12 bg-blue-600 rounded-xl flex items-center justify-center">
+              <Building2 className="w-6 h-6 text-white" />
+            </div>
           </div>
-        </div>
-        <div className="bg-white rounded-lg shadow p-4">
-          <div className="flex items-center justify-between">
+          <div className="w-full bg-blue-200 rounded-full h-2">
+            <div className="bg-blue-600 h-2 rounded-full" style={{width: '80%'}}></div>
+          </div>
+        </motion.div>
+
+        <motion.div
+          whileHover={{ y: -4 }}
+          className="bg-gradient-to-br from-purple-50 to-purple-100 rounded-2xl shadow-lg p-6 border border-purple-200"
+        >
+          <div className="flex items-center justify-between mb-4">
             <div>
-              <p className="text-sm text-gray-600">Total Programs</p>
-              <p className="text-2xl font-bold text-gray-800">{totalPrograms}</p>
-              <p className="text-sm text-gray-500">Across all depts</p>
+              <p className="text-sm font-semibold text-purple-700 uppercase tracking-wide">Total Programs</p>
+              <p className="text-4xl font-bold text-purple-900 mt-2">{totalPrograms}</p>
+              <p className="text-xs text-purple-600 mt-1 font-medium">Across all depts</p>
             </div>
-            <GraduationCap className="w-8 h-8 text-green-500" />
+            <div className="w-12 h-12 bg-purple-600 rounded-xl flex items-center justify-center">
+              <GraduationCap className="w-6 h-6 text-white" />
+            </div>
           </div>
-        </div>
-        <div className="bg-white rounded-lg shadow p-4">
-          <div className="flex items-center justify-between">
+          <div className="w-full bg-purple-200 rounded-full h-2">
+            <div className="bg-purple-600 h-2 rounded-full" style={{width: '70%'}}></div>
+          </div>
+        </motion.div>
+
+        <motion.div
+          whileHover={{ y: -4 }}
+          className="bg-gradient-to-br from-amber-50 to-amber-100 rounded-2xl shadow-lg p-6 border border-amber-200"
+        >
+          <div className="flex items-center justify-between mb-4">
             <div>
-              <p className="text-sm text-gray-600">Total Faculty</p>
-              <p className="text-2xl font-bold text-gray-800">{totalFaculty}</p>
-              <p className="text-sm text-gray-500">All departments</p>
+              <p className="text-sm font-semibold text-amber-700 uppercase tracking-wide">Total Faculty</p>
+              <p className="text-4xl font-bold text-amber-900 mt-2">{totalFaculty}</p>
+              <p className="text-xs text-amber-600 mt-1 font-medium">All departments</p>
             </div>
-            <Users className="w-8 h-8 text-purple-500" />
+            <div className="w-12 h-12 bg-amber-600 rounded-xl flex items-center justify-center">
+              <Users className="w-6 h-6 text-white" />
+            </div>
           </div>
-        </div>
-        <div className="bg-white rounded-lg shadow p-4">
-          <div className="flex items-center justify-between">
+          <div className="w-full bg-amber-200 rounded-full h-2">
+            <div className="bg-amber-600 h-2 rounded-full" style={{width: '60%'}}></div>
+          </div>
+        </motion.div>
+
+        <motion.div
+          whileHover={{ y: -4 }}
+          className="bg-gradient-to-br from-emerald-50 to-emerald-100 rounded-2xl shadow-lg p-6 border border-emerald-200"
+        >
+          <div className="flex items-center justify-between mb-4">
             <div>
-              <p className="text-sm text-gray-600">Avg Department Age</p>
-              <p className="text-2xl font-bold text-gray-800">{Math.round(avgDeptAge)}</p>
-              <p className="text-sm text-gray-500">Years</p>
+              <p className="text-sm font-semibold text-emerald-700 uppercase tracking-wide">Avg Department Age</p>
+              <p className="text-4xl font-bold text-emerald-900 mt-2">{Math.round(avgDeptAge)}</p>
+              <p className="text-xs text-emerald-600 mt-1 font-medium">Years established</p>
             </div>
-            <Calendar className="w-8 h-8 text-orange-500" />
+            <div className="w-12 h-12 bg-emerald-600 rounded-xl flex items-center justify-center">
+              <Award className="w-6 h-6 text-white" />
+            </div>
           </div>
-        </div>
+          <div className="w-full bg-emerald-200 rounded-full h-2">
+            <div className="bg-emerald-600 h-2 rounded-full" style={{width: '75%'}}></div>
+          </div>
+        </motion.div>
       </div>
 
-      {/* Search and View Toggle */}
-      <div className="bg-white p-4 rounded-xl shadow-lg border border-gray-100">
-        <div className="flex flex-col md:flex-row gap-4">
+      {/* Search and View Toggle - Enhanced */}
+      <div className="bg-gradient-to-r from-slate-50 to-slate-100 p-6 rounded-2xl shadow-md border border-slate-200">
+        <div className="flex flex-col md:flex-row gap-4 items-center">
           <div className="flex-1 relative">
-            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
+            <Search className="absolute left-4 top-1/2 transform -translate-y-1/2 text-slate-400 w-5 h-5" />
             <input
               type="text"
-              placeholder="Search departments..."
+              placeholder="🔍 Search departments..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="w-full pl-12 pr-4 py-3 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white font-medium"
             />
           </div>
-          <div className="flex gap-2">
-            <button
+          <div className="flex gap-2 bg-white p-1 rounded-lg shadow-sm border border-slate-200">
+            <motion.button
+              whileHover={{ scale: 1.05 }}
               onClick={() => setSelectedView('grid')}
-              className={`p-2 rounded-lg transition-colors ${selectedView === 'grid' ? 'bg-blue-100 text-blue-600' : 'bg-gray-100 text-gray-600'}`}
+              className={`p-2.5 rounded-lg transition-all font-semibold ${selectedView === 'grid' ? 'bg-gradient-to-r from-blue-500 to-blue-600 text-white shadow-md' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}`}
+              title="Grid view"
             >
               <Grid className="w-5 h-5" />
-            </button>
-            <button
+            </motion.button>
+            <motion.button
+              whileHover={{ scale: 1.05 }}
               onClick={() => setSelectedView('list')}
-              className={`p-2 rounded-lg transition-colors ${selectedView === 'list' ? 'bg-blue-100 text-blue-600' : 'bg-gray-100 text-gray-600'}`}
+              className={`p-2.5 rounded-lg transition-all font-semibold ${selectedView === 'list' ? 'bg-gradient-to-r from-blue-500 to-blue-600 text-white shadow-md' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}`}
+              title="List view"
             >
               <List className="w-5 h-5" />
-            </button>
+            </motion.button>
           </div>
         </div>
       </div>
@@ -200,26 +249,28 @@ export default function Departments({
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: index * 0.05 }}
-                whileHover={{ scale: 1.02 }}
-                className="bg-white p-6 rounded-xl shadow-lg border border-gray-100"
+                whileHover={{ y: -4 }}
+                className="bg-gradient-to-br from-blue-50 to-blue-100 p-6 rounded-2xl shadow-lg hover:shadow-2xl border border-blue-200 transition-shadow duration-300"
               >
                 <div className="flex justify-between items-start mb-4">
                   <div>
-                    <h3 className="text-lg font-semibold text-gray-800">{dept.name}</h3>
-                    <p className="text-sm text-gray-600">Code: {dept.code}</p>
+                    <h3 className="text-xl font-bold bg-gradient-to-r from-blue-600 to-blue-800 bg-clip-text text-transparent">{dept.name}</h3>
+                    <p className="text-sm text-blue-600 font-medium mt-1">Code: {dept.code}</p>
                   </div>
-                  <Building2 className="w-8 h-8 text-blue-500" />
+                  <div className="w-12 h-12 bg-blue-600 rounded-xl flex items-center justify-center shadow-md">
+                    <Building2 className="w-6 h-6 text-white" />
+                  </div>
                 </div>
 
                 {dept.description && (
-                  <div className="mb-3">
-                    <p className={`text-sm text-gray-600 ${isDescExpanded ? '' : 'line-clamp-2'}`}>
+                  <div className="mb-4 p-3 bg-white rounded-lg border border-blue-100">
+                    <p className={`text-sm text-gray-700 font-medium ${isDescExpanded ? '' : 'line-clamp-2'}`}>
                       {dept.description}
                     </p>
                     {dept.description.length > 100 && (
                       <button
                         onClick={() => toggleDescription(dept.id)}
-                        className="text-xs text-blue-600 hover:text-blue-700 mt-1"
+                        className="text-xs text-blue-600 hover:text-blue-700 font-semibold mt-2 hover:underline"
                       >
                         {isDescExpanded ? 'Show less' : 'Show more'}
                       </button>
@@ -227,46 +278,52 @@ export default function Departments({
                   </div>
                 )}
 
-                <div className="space-y-2">
+                <div className="space-y-3 mb-4">
                   <div className="text-sm">
-                    <span className="text-gray-500">Department Head:</span>
-                    <p className="text-gray-700 font-medium">{dept.head || 'Not Assigned'}</p>
+                    <span className="text-blue-600 font-semibold">Department Head:</span>
+                    <p className="text-gray-800 font-medium mt-1">{dept.head || 'Not Assigned'}</p>
                   </div>
                   
                   {dept.location && (
-                    <div className="text-sm flex items-start gap-1">
-                      <MapPin className="w-4 h-4 text-gray-400 mt-0.5" />
-                      <span className="text-gray-700">{dept.location}</span>
+                    <div className="text-sm flex items-start gap-2">
+                      <MapPin className="w-5 h-5 text-blue-600 mt-0.5 flex-shrink-0" />
+                      <span className="text-gray-800 font-medium">{dept.location}</span>
                     </div>
                   )}
 
                   {dept.establishedYear && (
-                    <div className="text-sm flex items-center gap-1">
-                      <Calendar className="w-4 h-4 text-gray-400" />
-                      <span className="text-gray-700">Est. {dept.establishedYear}</span>
+                    <div className="text-sm flex items-center gap-2">
+                      <Calendar className="w-5 h-5 text-blue-600" />
+                      <span className="text-gray-800 font-medium">Est. {dept.establishedYear}</span>
                     </div>
                   )}
 
-                  <div className="flex gap-4 text-sm">
-                    <div className="flex items-center">
-                      <GraduationCap className="w-4 h-4 mr-1 text-gray-500" />
-                      <span className="text-gray-700">{deptPrograms.length} programs</span>
+                  <div className="flex gap-6 text-sm pt-2 border-t border-blue-200">
+                    <div className="flex items-center gap-2">
+                      <GraduationCap className="w-5 h-5 text-blue-600" />
+                      <div>
+                        <span className="text-blue-600 font-semibold">{deptPrograms.length}</span>
+                        <span className="text-gray-700 font-medium ml-1">programs</span>
+                      </div>
                     </div>
-                    <div className="flex items-center">
-                      <Users className="w-4 h-4 mr-1 text-gray-500" />
-                      <span className="text-gray-700">{deptFaculty.length} faculty</span>
+                    <div className="flex items-center gap-2">
+                      <Users className="w-5 h-5 text-blue-600" />
+                      <div>
+                        <span className="text-blue-600 font-semibold">{deptFaculty.length}</span>
+                        <span className="text-gray-700 font-medium ml-1">faculty</span>
+                      </div>
                     </div>
                   </div>
 
                   {deptPrograms.length > 0 && (
-                    <div className="text-sm">
-                      <span className="text-gray-500">Program Types:</span>
-                      <div className="flex gap-1 mt-1">
+                    <div className="text-sm pt-2 border-t border-blue-200">
+                      <span className="text-blue-600 font-semibold">Program Types:</span>
+                      <div className="flex gap-2 mt-2">
                         {deptPrograms.some(p => p.level === 'undergraduate') && (
-                          <span className="px-2 py-1 bg-blue-100 text-blue-700 rounded text-xs">UG</span>
+                          <span className="px-3 py-1.5 bg-blue-200 text-blue-800 rounded-lg text-xs font-semibold">UG</span>
                         )}
                         {deptPrograms.some(p => p.level === 'postgraduate') && (
-                          <span className="px-2 py-1 bg-purple-100 text-purple-700 rounded text-xs">PG</span>
+                          <span className="px-3 py-1.5 bg-purple-200 text-purple-800 rounded-lg text-xs font-semibold">PG</span>
                         )}
                       </div>
                     </div>
@@ -275,31 +332,31 @@ export default function Departments({
 
                 {/* Expandable Contact Info */}
                 {(dept.email || dept.phone || dept.website) && (
-                  <div className="mt-3 pt-3 border-t">
+                  <div className="mt-4 pt-4 border-t border-blue-200">
                     <button
                       onClick={() => toggleCardExpansion(dept.id)}
-                      className="flex items-center justify-between w-full text-sm text-gray-600 hover:text-gray-800"
+                      className="flex items-center justify-between w-full text-sm text-blue-600 hover:text-blue-700 font-semibold"
                     >
                       <span>Contact Info</span>
-                      {isExpanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+                      {isExpanded ? <ChevronUp className="w-5 h-5" /> : <ChevronDown className="w-5 h-5" />}
                     </button>
                     {isExpanded && (
-                      <div className="mt-2 space-y-1">
+                      <div className="mt-3 space-y-2 bg-white rounded-lg p-3">
                         {dept.phone && (
-                          <div className="text-sm flex items-center gap-1">
-                            <Phone className="w-3 h-3 text-gray-400" />
-                            <span className="text-gray-600">{dept.phone}</span>
+                          <div className="text-sm flex items-center gap-2">
+                            <Phone className="w-4 h-4 text-blue-600 flex-shrink-0" />
+                            <span className="text-gray-800 font-medium">{dept.phone}</span>
                           </div>
                         )}
                         {dept.email && (
-                          <div className="text-sm flex items-center gap-1">
-                            <Mail className="w-3 h-3 text-gray-400" />
-                            <span className="text-gray-600 truncate">{dept.email}</span>
+                          <div className="text-sm flex items-center gap-2">
+                            <Mail className="w-4 h-4 text-blue-600 flex-shrink-0" />
+                            <span className="text-gray-800 font-medium truncate">{dept.email}</span>
                           </div>
                         )}
                         {dept.website && (
-                          <div className="text-sm flex items-center gap-1">
-                            <Globe className="w-3 h-3 text-gray-400" />
+                          <div className="text-sm flex items-center gap-2">
+                            <Globe className="w-4 h-4 text-blue-600 flex-shrink-0" />
                             <a href={dept.website} target="_blank" rel="noopener noreferrer" 
                                className="text-blue-600 hover:underline truncate">
                               Website
@@ -311,19 +368,19 @@ export default function Departments({
                   </div>
                 )}
 
-                <div className="mt-4 pt-4 border-t flex gap-2">
+                <div className="mt-4 pt-4 border-t border-blue-200 flex gap-3">
                   <button
                     onClick={() => openModal('department', dept)}
-                    className="flex-1 px-3 py-2 bg-blue-50 text-blue-600 rounded-lg hover:bg-blue-100 transition-colors text-sm flex items-center justify-center gap-1"
+                    className="flex-1 px-4 py-2.5 bg-gradient-to-r from-blue-600 to-blue-700 text-white rounded-xl hover:shadow-lg transition-all duration-200 text-sm font-semibold flex items-center justify-center gap-2 hover:scale-105"
                   >
-                    <Edit className="w-3 h-3" />
+                    <Edit className="w-4 h-4" />
                     Edit
                   </button>
                   <button
                     onClick={() => handleDelete('department', dept.id)}
-                    className="flex-1 px-3 py-2 bg-red-50 text-red-600 rounded-lg hover:bg-red-100 transition-colors text-sm flex items-center justify-center gap-1"
+                    className="flex-1 px-4 py-2.5 bg-gradient-to-r from-red-600 to-red-700 text-white rounded-xl hover:shadow-lg transition-all duration-200 text-sm font-semibold flex items-center justify-center gap-2 hover:scale-105"
                   >
-                    <Trash2 className="w-3 h-3" />
+                    <Trash2 className="w-4 h-4" />
                     Delete
                   </button>
                 </div>

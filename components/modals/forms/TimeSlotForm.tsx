@@ -3,6 +3,7 @@ import { Course, Department, Faculty, Room, TimeSlot } from '@/types/database';
 import { validateTimeSlotForm, ValidationError, getFieldError, hasFieldError } from '@/utils/formValidation';
 import { checkTimeSlotConflicts, ConflictCheckResult } from '@/utils/conflictUtils';
 import { ConflictAlert } from '@/components/ConflictAlert';
+import { CheckCircle, AlertCircle, AlertTriangle } from 'lucide-react';
 import FieldError, { InputField } from '@/components/common/FieldError';
 
 interface TimeSlotFormProps {
@@ -146,6 +147,16 @@ export default function TimeSlotForm({
             ✨ All three systems (Add Time Slot, Joint Session, Split Class) now see each other's records!
           </div>
         </div>
+        <div className="mt-2 p-3 bg-blue-50 border border-blue-200 rounded text-xs text-blue-700">
+          <strong>📋 PNG Unitech Requirements:</strong>
+          <ul className="mt-1 ml-4 list-disc">
+            <li><strong>Each session MUST be exactly 2 hours</strong> (mandatory for all session types)</li>
+            <li>5 session types per subject: Lecture, Tutorial, Lab, Practical, Project</li>
+            <li>6 hours total per subject per week (5 × 2-hour sessions)</li>
+            <li>4 subjects per program per year level</li>
+            <li>Large classes (50+ students) must be split into smaller groups</li>
+          </ul>
+        </div>
       </div>
 
       {/* Conflict Detection Alert */}
@@ -229,6 +240,41 @@ export default function TimeSlotForm({
         </select>
       </div>
 
+      {/* Session Type Tracking - Show missing session types for selected course */}
+      {formData.courseId && (
+        (() => {
+          const selectedCourse = courses.find(c => c.id === formData.courseId);
+          const courseSlots = timeSlots.filter(s => 
+            s.courseId === formData.courseId && 
+            s.yearLevel === parseInt(formData.yearLevel) &&
+            s.academicYear === formData.academicYear &&
+            s.semester === parseInt(formData.semester)
+          );
+          
+          const sessionTypes = new Set(courseSlots.map(s => s.type?.toLowerCase() || 'lecture'));
+          const requiredTypes = ['lecture', 'tutorial', 'lab', 'practical', 'project'];
+          const missingTypes = requiredTypes.filter(t => !sessionTypes.has(t));
+          
+          return (
+            <div className="p-3 bg-amber-50 border border-amber-200 rounded-lg">
+              <div className="flex items-start gap-2">
+                <AlertTriangle className="w-4 h-4 text-amber-600 mt-0.5 flex-shrink-0" />
+                <div className="text-xs text-amber-700">
+                  <strong>📚 Session Type Status for {selectedCourse?.code}:</strong>
+                  <div className="mt-1 space-y-0.5">
+                    <div className="font-medium">✓ Scheduled: {Array.from(sessionTypes).map(t => t.charAt(0).toUpperCase() + t.slice(1)).join(', ') || 'None yet'}</div>
+                    {missingTypes.length > 0 && (
+                      <div className="text-amber-600 font-medium">⚠️ Still needed: {missingTypes.map(t => t.charAt(0).toUpperCase() + t.slice(1)).join(', ')}</div>
+                    )}
+                    <div className="text-amber-600 text-xs mt-1">PNG Unitech requires all 5 types (2 hours each = 10 hours total for this course)</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          );
+        })()
+      )}
+
       {/* Faculty Selection with Department Filtering */}
       <div>
         <label className="block text-sm font-medium text-gray-700 mb-2">
@@ -306,7 +352,7 @@ export default function TimeSlotForm({
         </div>
         <div>
           <label className="block text-sm font-medium text-gray-700 mb-2">
-            Lesson Type <span className="text-red-500">*</span>
+            Session Type <span className="text-red-500">*</span>
           </label>
           <select
             value={formData.type || ''}
@@ -314,12 +360,14 @@ export default function TimeSlotForm({
             onChange={(e) => setFormData({ ...formData, type: e.target.value })}
             className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
           >
-            <option value="">Select Type</option>
-            <option value="Lecture">Lecture</option>
-            <option value="Tutorial">Tutorial</option>
-            <option value="Lab">Lab</option>
-            <option value="Workshop">Workshop</option>
+            <option value="">Select Session Type (2 hours required)</option>
+            <option value="lecture">📚 Lecture - Theoretical instruction</option>
+            <option value="tutorial">🎓 Tutorial - Small group guidance</option>
+            <option value="lab">🔬 Lab - Laboratory experiments</option>
+            <option value="practical">⚙️ Practical - Hands-on skills</option>
+            <option value="project">📊 Project - Group project work</option>
           </select>
+          <p className="text-xs text-purple-600 mt-1 font-medium">⏱️ Each session must be exactly 2 hours</p>
         </div>
       </div>
 
@@ -386,6 +434,54 @@ export default function TimeSlotForm({
           />
         </div>
       </div>
+
+      {/* Duration Validator */}
+      {formData.startTime && formData.endTime && (
+        <div className="p-3 rounded-lg border-2" style={{
+          borderColor: (() => {
+            const start = new Date(`1970/01/01 ${formData.startTime}`);
+            const end = new Date(`1970/01/01 ${formData.endTime}`);
+            const hours = (end.getTime() - start.getTime()) / (1000 * 60 * 60);
+            return hours === 2 ? '#10b981' : hours > 2 ? '#f59e0b' : '#ef4444';
+          })(),
+          backgroundColor: (() => {
+            const start = new Date(`1970/01/01 ${formData.startTime}`);
+            const end = new Date(`1970/01/01 ${formData.endTime}`);
+            const hours = (end.getTime() - start.getTime()) / (1000 * 60 * 60);
+            return hours === 2 ? '#ecfdf5' : hours > 2 ? '#fffbeb' : '#fef2f2';
+          })()
+        }}>
+          {(() => {
+            const start = new Date(`1970/01/01 ${formData.startTime}`);
+            const end = new Date(`1970/01/01 ${formData.endTime}`);
+            const hours = (end.getTime() - start.getTime()) / (1000 * 60 * 60);
+            
+            if (hours === 2) {
+              return (
+                <div className="flex items-center gap-2 text-green-700 font-medium">
+                  <CheckCircle className="w-4 h-4" />
+                  Perfect! Session is exactly 2 hours (PNG Unitech requirement)
+                </div>
+              );
+            } else if (hours > 2) {
+              return (
+                <div className="flex items-center gap-2 text-amber-700 font-medium">
+                  <AlertTriangle className="w-4 h-4" />
+                  ⚠️ Session is {hours.toFixed(1)} hours - should be 2 hours
+                </div>
+              );
+            } else if (hours > 0) {
+              return (
+                <div className="flex items-center gap-2 text-red-700 font-medium">
+                  <AlertCircle className="w-4 h-4" />
+                  ❌ Session is {hours.toFixed(1)} hours - must be exactly 2 hours
+                </div>
+              );
+            }
+            return null;
+          })()}
+        </div>
+      )}
 
       {/* Optional Group ID */}
       <div>

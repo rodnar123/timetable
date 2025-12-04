@@ -1,9 +1,11 @@
+'use client';
+
 import React from 'react';
-import { Building2, Hash, User, MapPin, Calendar, FileText, Phone, Mail, Globe } from 'lucide-react';
+import { Building2, MapPin, Calendar, FileText, Phone, Mail, Globe, CheckCircle } from 'lucide-react';
 import { DepartmentFormData } from '@/types/forms';
 import { validateDepartmentForm, ValidationError } from '@/utils/formValidation';
 import { useFormValidation } from '@/hooks/useFormValidation';
-import FieldError, { InputField } from '@/components/common/FieldError';
+import { ModernInput, ModernTextarea, FormSection, FormGrid } from '@/components/common/ModernFormElements';
 
 interface DepartmentFormProps {
   formData: DepartmentFormData;
@@ -17,200 +19,154 @@ export default function DepartmentForm({ formData, setFormData, onValidationChan
     formData,
     onValidationChange
   });
+
   const handleEstablishedYearChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const year = e.target.value ? parseInt(e.target.value) : undefined;
     setFormData({ ...formData, establishedYear: year });
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       {/* Basic Department Information */}
       <div>
-        <h3 className="text-lg font-semibold text-gray-800 mb-4 flex items-center gap-2">
-          <Building2 className="w-5 h-5 text-gray-600" />
-          Department Information
-        </h3>
+        <div className="flex items-center gap-2 mb-6">
+          <div className="w-8 h-8 bg-blue-100 rounded-lg flex items-center justify-center">
+            <Building2 className="w-5 h-5 text-blue-600" />
+          </div>
+          <h3 className="text-lg font-semibold text-slate-900">Department Information</h3>
+        </div>
         
-        <div className="space-y-4">
-          <div className="grid grid-cols-2 gap-4">
-            <InputField 
-              label="Department Code" 
-              required 
+        <div className="space-y-5">
+          <div className="grid grid-cols-2 gap-5">
+            <ModernInput 
+              label="Department Code"
+              icon={Building2}
+              required
+              type="text"
+              value={formData.code || ''}
+              onChange={(e: React.ChangeEvent<HTMLInputElement>) => setFormData({ ...formData, code: e.target.value.toUpperCase() })}
+              placeholder="e.g., CS"
               error={getFieldError('code')}
-            >
-              <input
-                type="text"
-                value={formData.code || ''}
-                onChange={(e) => setFormData({ ...formData, code: e.target.value.toUpperCase() })}
-                className={`w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 ${
-                  hasFieldError('code') ? 'border-red-300' : 'border-gray-300'
-                }`}
-                placeholder="e.g., CS"
-                required
-              />
-              <p className="text-xs text-gray-500 mt-1">
-                Short code for the department (2-5 characters)
-              </p>
-            </InputField>
-            <InputField 
-              label="Department Name" 
-              required 
+            />
+            <ModernInput 
+              label="Department Name"
+              required
+              type="text"
+              value={formData.name || ''}
+              onChange={(e: React.ChangeEvent<HTMLInputElement>) => setFormData({ ...formData, name: e.target.value })}
+              placeholder="e.g., Computer Science"
               error={getFieldError('name')}
-            >
-              <input
-                type="text"
-                value={formData.name || ''}
-                onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                className={`w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 ${
-                  hasFieldError('name') ? 'border-red-300' : 'border-gray-300'
-                }`}
-                placeholder="e.g., Computer Science"
-                required
-              />
-            </InputField>
+            />
           </div>
 
-          <InputField 
-            label="Department Head" 
-            required 
+          <ModernInput 
+            label="Department Head"
+            required
+            type="text"
+            value={formData.head || ''}
+            onChange={(e: React.ChangeEvent<HTMLInputElement>) => setFormData({ ...formData, head: e.target.value })}
+            placeholder="e.g., Dr. John Smith"
             error={getFieldError('head')}
-          >
-            <input
-              type="text"
-              value={formData.head || ''}
-              onChange={(e) => setFormData({ ...formData, head: e.target.value })}
-              className={`w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 ${
-                hasFieldError('head') ? 'border-red-300' : 'border-gray-300'
-              }`}
-              placeholder="e.g., Dr. John Smith"
-              required
-            />
-          </InputField>
+          />
         </div>
       </div>
 
       {/* Department Details */}
-      <div>
-        <h3 className="text-lg font-semibold text-gray-800 mb-4">Department Details</h3>
+      <div className="border-t border-slate-200 pt-8">
+        <h3 className="text-lg font-semibold text-slate-900 mb-6">Department Details</h3>
         
-        <div className="space-y-4">
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2 items-center gap-2">
-                <MapPin className="w-4 h-4 text-gray-400" />
-                Location/Building
-              </label>
-              <input
-                type="text"
-                value={formData.location || ''}
-                onChange={(e) => setFormData({ ...formData, location: e.target.value })}
-                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                placeholder="e.g., Science Building, Floor 3"
-              />
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2 items-center gap-2">
-                <Calendar className="w-4 h-4 text-gray-400" />
-                Established Year
-              </label>
-              <input
-                type="number"
-                value={formData.establishedYear ?? ''}
-                onChange={handleEstablishedYearChange}
-                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                placeholder="e.g., 1995"
-                min="1900"
-                max={new Date().getFullYear()}
-              />
-            </div>
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2 items-center gap-2">
-              <FileText className="w-4 h-4 text-gray-400" />
-              Description
-            </label>
-            <textarea
-              value={formData.description || ''}
-              onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-              rows={4}
-              placeholder="Brief description of the department, its mission, and focus areas..."
+        <div className="space-y-5">
+          <div className="grid grid-cols-2 gap-5">
+            <ModernInput 
+              label="Location/Building"
+              icon={MapPin}
+              type="text"
+              value={formData.location || ''}
+              onChange={(e: React.ChangeEvent<HTMLInputElement>) => setFormData({ ...formData, location: e.target.value })}
+              placeholder="e.g., Science Building, Floor 3"
+              error={getFieldError('location')}
+            />
+            <ModernInput 
+              label="Established Year"
+              icon={Calendar}
+              type="number"
+              value={formData.establishedYear ?? ''}
+              onChange={handleEstablishedYearChange}
+              placeholder="e.g., 1995"
+              min="1900"
+              max={new Date().getFullYear()}
+              error={getFieldError('establishedYear')}
             />
           </div>
+
+          <ModernTextarea 
+            label="Description"
+            icon={FileText}
+            value={formData.description || ''}
+            onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => setFormData({ ...formData, description: e.target.value })}
+            placeholder="Brief description of the department, its mission, and focus areas..."
+            rows={4}
+            error={getFieldError('description')}
+          />
         </div>
       </div>
 
       {/* Contact Information */}
-      <div>
-        <h3 className="text-lg font-semibold text-gray-800 mb-4">Contact Information</h3>
+      <div className="border-t border-slate-200 pt-8">
+        <h3 className="text-lg font-semibold text-slate-900 mb-6">Contact Information</h3>
         
-        <div className="space-y-4">
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2 items-center gap-2">
-                <Phone className="w-4 h-4 text-gray-400" />
-                Phone Number
-              </label>
-              <input
-                type="tel"
-                value={formData.phone || ''}
-                onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                placeholder="e.g., +1 234 567 8900"
-              />
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2 items-center gap-2">
-                <Mail className="w-4 h-4 text-gray-400" />
-                Email Address
-              </label>
-              <input
-                type="email"
-                value={formData.email || ''}
-                onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                placeholder="e.g., cs.dept@university.edu"
-              />
-            </div>
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2 items-center gap-2">
-              <Globe className="w-4 h-4 text-gray-400" />
-              Website
-            </label>
-            <input
-              type="url"
-              value={formData.website || ''}
-              onChange={(e) => setFormData({ ...formData, website: e.target.value })}
-              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-              placeholder="e.g., https://cs.university.edu"
+        <div className="space-y-5">
+          <div className="grid grid-cols-2 gap-5">
+            <ModernInput 
+              label="Phone Number"
+              icon={Phone}
+              type="tel"
+              value={formData.phone || ''}
+              onChange={(e: React.ChangeEvent<HTMLInputElement>) => setFormData({ ...formData, phone: e.target.value })}
+              placeholder="e.g., +1 234 567 8900"
+              error={getFieldError('phone')}
+            />
+            <ModernInput 
+              label="Email Address"
+              icon={Mail}
+              type="email"
+              value={formData.email || ''}
+              onChange={(e: React.ChangeEvent<HTMLInputElement>) => setFormData({ ...formData, email: e.target.value })}
+              placeholder="e.g., cs.dept@university.edu"
+              error={getFieldError('email')}
             />
           </div>
+
+          <ModernInput 
+            label="Website"
+            icon={Globe}
+            type="url"
+            value={formData.website || ''}
+            onChange={(e: React.ChangeEvent<HTMLInputElement>) => setFormData({ ...formData, website: e.target.value })}
+            placeholder="e.g., https://cs.university.edu"
+            error={getFieldError('website')}
+          />
         </div>
       </div>
 
       {/* Form Summary */}
       {formData.code && formData.name && formData.head && (
-        <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
-          <h4 className="text-sm font-semibold text-blue-900 mb-2">Department Summary</h4>
-          <div className="text-sm text-blue-800 space-y-1">
-            <p><span className="font-medium">Code:</span> {formData.code}</p>
-            <p><span className="font-medium">Name:</span> {formData.name}</p>
-            <p><span className="font-medium">Head:</span> {formData.head}</p>
-            {formData.location && (
-              <p><span className="font-medium">Location:</span> {formData.location}</p>
-            )}
-            {formData.establishedYear && (
-              <p><span className="font-medium">Established:</span> {formData.establishedYear}</p>
-            )}
-            {formData.email && (
-              <p><span className="font-medium">Email:</span> {formData.email}</p>
-            )}
-            {formData.phone && (
-              <p><span className="font-medium">Phone:</span> {formData.phone}</p>
-            )}
+        <div className="border-t border-slate-200 pt-8">
+          <div className="bg-gradient-to-r from-blue-50 to-blue-100 border border-blue-200 rounded-xl p-6">
+            <div className="flex items-start gap-3 mb-4">
+              <CheckCircle className="w-5 h-5 text-blue-600 flex-shrink-0 mt-0.5" />
+              <h4 className="font-semibold text-slate-900">Department Summary</h4>
+            </div>
+            <div className="text-sm text-slate-700 space-y-2 ml-8">
+              <p><span className="font-medium text-slate-900">{formData.code}</span> · {formData.name}</p>
+              <p className="text-slate-600">Head: <span className="font-medium text-slate-900">{formData.head}</span></p>
+              {formData.location && (
+                <p className="text-slate-600">Location: <span className="font-medium text-slate-900">{formData.location}</span></p>
+              )}
+              {formData.establishedYear && (
+                <p className="text-slate-600">Established: <span className="font-medium text-slate-900">{formData.establishedYear}</span></p>
+              )}
+            </div>
           </div>
         </div>
       )}

@@ -422,7 +422,8 @@ export type ModalType =
   | 'qrGenerator'
   | 'bulkImport'
   | 'jointSession'  // Add new modal type for joint sessions
-  | 'classSplit';    // Add new modal type for class splits
+  | 'classSplit'    // Add new modal type for class splits
+  | 'unifiedSchedule'; // Unified scheduling form for all three modes
 
 // Alert State
 export interface AlertState {

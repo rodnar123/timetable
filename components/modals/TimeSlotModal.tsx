@@ -201,25 +201,36 @@ const TimeSlotModal: React.FC<TimeSlotModalProps> = ({
     }
   };
 
+  // Calculate session duration for 2-hour requirement display
+  const calculateDuration = () => {
+    if (!formData.startTime || !formData.endTime) return null;
+    const start = new Date(`1970/01/01 ${formData.startTime}`).getTime();
+    const end = new Date(`1970/01/01 ${formData.endTime}`).getTime();
+    return (end - start) / (1000 * 60 * 60);
+  };
+
+  const duration = calculateDuration();
+  const isValidDuration = duration !== null && Math.abs(duration - 2) < 0.01;
+
   if (!isOpen) return null;
 
   return (
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-      <div className="bg-white rounded-lg w-full max-w-3xl max-h-[90vh] overflow-hidden flex flex-col">
+      <div className="bg-white rounded-xl shadow-2xl w-full max-w-3xl max-h-[90vh] overflow-hidden flex flex-col">
         {/* Header */}
-        <div className="flex justify-between items-center p-6 border-b">
+        <div className="px-6 py-5 border-b border-gray-200 bg-gradient-to-r from-blue-50 to-indigo-50 flex justify-between items-center">
           <div>
-            <h2 className="text-xl font-bold text-gray-900">
+            <h2 className="text-2xl font-bold bg-gradient-to-r from-blue-600 to-indigo-600 bg-clip-text text-transparent">
               {data ? 'Edit Time Slot' : 'Add Time Slot'}
             </h2>
-            <p className="text-sm text-gray-500 mt-1">
-              {getDayName(formData.dayOfWeek || selectedDay)}, Year {formData.yearLevel || '?'}, 
-              {' '}{formData.academicYear} - Semester {formData.semester}
+            <p className="text-xs text-gray-600 mt-1">
+              {getDayName(formData.dayOfWeek || selectedDay)} • Year {formData.yearLevel || '?'} • {formData.academicYear} - Semester {formData.semester}
             </p>
           </div>
           <button 
             onClick={onClose} 
-            className="text-gray-400 hover:text-gray-500 transition-colors"
+            className="p-2 hover:bg-white rounded-lg transition-all duration-200 text-gray-400 hover:text-gray-600"
+            title="Close modal"
           >
             <X className="w-6 h-6" />
           </button>
@@ -230,11 +241,11 @@ const TimeSlotModal: React.FC<TimeSlotModalProps> = ({
           <form onSubmit={handleSubmit} className="space-y-6" noValidate>
             {/* Available Slots Section */}
             {availableSlots.length > 0 && showAvailableSlots && (
-              <div className="bg-green-50 border border-green-200 rounded-lg p-4">
+              <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
                 <div className="flex items-center justify-between mb-3">
                   <div className="flex items-center">
-                    <Clock className="w-5 h-5 text-green-600 mr-2" />
-                    <h3 className="font-medium text-green-800">
+                    <Clock className="w-5 h-5 text-blue-600 mr-2" />
+                    <h3 className="font-medium text-blue-800">
                       Available Time Slots on {getDayName(formData.dayOfWeek || selectedDay)} 
                       {formData.yearLevel && ` for Year ${formData.yearLevel}`}
                     </h3>
@@ -303,6 +314,39 @@ const TimeSlotModal: React.FC<TimeSlotModalProps> = ({
               onConflictChange={setConflictResult}
             />
 
+            {/* 2-Hour Duration Display - PNG Unitech Requirement */}
+            {duration !== null && (
+              <div className={`p-3 rounded-lg border ${
+                isValidDuration 
+                  ? 'bg-green-50 border-green-200' 
+                  : 'bg-red-50 border-red-200'
+              }`}>
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <span className="text-sm font-medium text-gray-700">Session Duration:</span>
+                    <span className={`font-semibold ${
+                      isValidDuration ? 'text-green-700' : 'text-red-700'
+                    }`}>
+                      {duration.toFixed(1)} hours
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    {isValidDuration ? (
+                      <>
+                        <span className="text-green-600 font-bold">✓</span>
+                        <span className="text-xs text-green-700 font-medium">PNG Unitech Compliant</span>
+                      </>
+                    ) : (
+                      <>
+                        <span className="text-red-600 font-bold">✗</span>
+                        <span className="text-xs text-red-700 font-medium">Must be exactly 2 hours</span>
+                      </>
+                    )}
+                  </div>
+                </div>
+              </div>
+            )}
+
             {/* Real-time Conflict Display */}
             {conflictResult && conflictResult.hasConflicts && (
               <ConflictAlert result={conflictResult} />
@@ -310,41 +354,76 @@ const TimeSlotModal: React.FC<TimeSlotModalProps> = ({
           </form>
         </div>
 
-        {/* Footer */}
-        <div className="border-t p-6 bg-gray-50">
-          <div className="flex justify-between">
-            <div>
-              {data && onDelete && (
-                <button
-                  type="button"
-                  onClick={handleDelete}
-                  className="px-4 py-2 text-red-600 hover:text-red-700 hover:bg-red-50 rounded-lg transition-colors"
-                >
-                  Delete Time Slot
-                </button>
-              )}
+        {/* Pre-Save Summary Card */}
+        {formData.courseId && (
+          <div className="border-t border-b p-4 bg-blue-50 border-blue-200">
+            <h4 className="text-sm font-semibold text-blue-900 mb-3">Session Summary</h4>
+            <div className="grid grid-cols-2 gap-3 text-sm">
+              <div className="flex justify-between">
+                <span className="text-blue-800">Time:</span>
+                <span className="font-medium text-blue-900">{formData.startTime} - {formData.endTime}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-blue-800">Duration:</span>
+                <span className={`font-medium ${isValidDuration ? 'text-green-700' : 'text-red-700'}`}>
+                  {duration?.toFixed(1)} hours
+                </span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-blue-800">Faculty:</span>
+                <span className="font-medium text-blue-900">
+                  {faculty?.find(f => f.id === formData.facultyId)?.firstName} 
+                  {' '} 
+                  {faculty?.find(f => f.id === formData.facultyId)?.lastName}
+                </span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-blue-800">Room:</span>
+                <span className="font-medium text-blue-900">
+                  {rooms?.find(r => r.id === formData.roomId)?.code || 'Not assigned'}
+                </span>
+              </div>
+              <div className="flex justify-between col-span-2">
+                <span className="text-blue-800">Day:</span>
+                <span className="font-medium text-blue-900">{getDayName(formData.dayOfWeek || 1)}</span>
+              </div>
             </div>
-            <div className="flex gap-3">
+          </div>
+        )}
+
+        {/* Footer */}
+        <div className="border-t border-gray-200 px-6 py-4 bg-gray-50 flex justify-between items-center">
+          <div>
+            {data && onDelete && (
               <button
                 type="button"
-                onClick={onClose}
-                className="px-4 py-2 text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors"
+                onClick={handleDelete}
+                className="px-4 py-2 text-red-600 hover:text-red-700 hover:bg-red-50 rounded-lg transition-all duration-200 font-medium"
               >
-                Cancel
+                Delete
               </button>
-              <button
-                onClick={handleSubmit}
-                disabled={isSubmitting || !!(conflictResult && !conflictResult.canProceed)}
-                className={`px-4 py-2 rounded-lg flex items-center gap-2 transition-colors ${
-                  isSubmitting || (conflictResult && !conflictResult.canProceed)
-                    ? 'bg-gray-300 text-gray-500 cursor-not-allowed'
-                    : 'bg-blue-600 text-white hover:bg-blue-700'
-                }`}
-              >
-                <Save className="w-4 h-4" />
-                {isSubmitting ? 'Saving...' : (data ? 'Update' : 'Create')} Time Slot
-              </button>
-            </div>
+            )}
+          </div>
+          <div className="flex gap-3">
+            <button
+              type="button"
+              onClick={onClose}
+              className="px-4 py-2 text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-all duration-200 font-medium"
+            >
+              Cancel
+            </button>
+            <button
+              onClick={handleSubmit}
+              disabled={isSubmitting || !!(conflictResult && !conflictResult.canProceed)}
+              className={`px-5 py-2 rounded-lg flex items-center gap-2 transition-all duration-200 font-medium ${
+                isSubmitting || (conflictResult && !conflictResult.canProceed)
+                  ? 'bg-gray-300 text-gray-500 cursor-not-allowed'
+                  : 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white hover:from-blue-700 hover:to-indigo-700 shadow-lg hover:shadow-xl'
+              }`}
+            >
+              <Save className="w-4 h-4" />
+              {isSubmitting ? 'Saving...' : (data ? 'Update' : 'Create')} Slot
+            </button>
           </div>
         </div>
       </div>

@@ -199,7 +199,7 @@ export class TimetableDB {
         };
 
         transaction.oncomplete = () => {
-          console.log(`Transaction completed for creating item in ${storeName}`);
+          // Transaction completed successfully
         };
       } catch (error) {
         console.error(`Error creating item in ${storeName}:`, error);
@@ -278,7 +278,6 @@ export class TimetableDB {
         const request = store.delete(id);
 
         request.onsuccess = () => {
-          console.log(`Successfully deleted item from ${storeName}:`, id);
           resolve(true);
         };
         
@@ -426,7 +425,6 @@ export class TimetableDB {
       if (this.hasStore(storeName)) {
         try {
           data[storeName] = await this.getAll(storeName);
-          console.log(`Exported ${data[storeName].length} items from ${storeName}`);
         } catch (error) {
           console.error(`Error exporting ${storeName}:`, error);
           data[storeName] = [];
@@ -561,11 +559,10 @@ export class TimetableDB {
       this.db = null;
     }
     
-    return new Promise((resolve, reject) => {
+    return new Promise<void>((resolve, reject) => {
       const deleteReq = indexedDB.deleteDatabase(this.dbName);
       
       deleteReq.onsuccess = () => {
-        console.log('Database deleted successfully');
         resolve();
       };
       

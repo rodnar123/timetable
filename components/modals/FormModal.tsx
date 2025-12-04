@@ -1,6 +1,6 @@
 import React, { useState, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X } from 'lucide-react';
+import { X, Save } from 'lucide-react';
 import { ModalType, Department, Program, Course, Faculty, Room, TimeSlot, Student, Substitution } from '@/types/database';
 import { ValidationError } from '@/utils/formValidation';
 import { 
@@ -27,6 +27,7 @@ import SubstitutionForm from './forms/SubstitutionForm';
 import TimeSlotForm from './forms/TimeSlotForm';
 import JointSessionForm from './forms/JointSessionForm';
 import SplitClassForm from './forms/SplitClassForm';
+import UnifiedSchedulingForm from './forms/UnifiedSchedulingForm';
 
 // Import validation summary
 import ValidationSummary from '@/components/common/ValidationSummary';
@@ -63,6 +64,7 @@ const modalTitles: Record<ModalType, { create: string; edit: string }> = {
   timeslot: { create: 'Add Time Slot', edit: 'Edit Time Slot' },
   jointSession: { create: 'Create Joint Session', edit: 'Edit Joint Session' },
   classSplit: { create: 'Split Class into Groups', edit: 'Edit Class Groups' },
+  unifiedSchedule: { create: 'Schedule Manager', edit: 'Schedule Manager' },
   substitution: { create: 'Add Substitution', edit: 'Edit Substitution' },
   conflict: { create: 'Add Conflict', edit: 'Edit Conflict' },
   // deletetimeslot: { create: 'Delete Time Slot', edit: 'Delete Time Slot' },
@@ -107,9 +109,10 @@ export default function FormModal({
 
   // Handle validation changes from child forms - memoized to prevent infinite loops
   const handleValidationChange = useCallback((isValid: boolean, errors: ValidationError[]) => {
+    console.log('FormModal - Validation changed:', { isValid, errors, modalType });
     setIsFormValid(isValid);
     setValidationErrors(errors);
-  }, []);
+  }, [modalType]);
 
   // Use local conflict result if available, otherwise use passed conflict result
   const currentConflictResult = localConflictResult || conflictResult;
@@ -137,11 +140,11 @@ export default function FormModal({
       case 'substitution':
         return <SubstitutionForm formData={formData as unknown as SubstitutionFormData} setFormData={setFormData} timeSlots={timeSlots} courses={courses} faculty={faculty} />;
       case 'jointSession':
-        return <JointSessionForm formData={formData as unknown as JointSessionFormData} setFormData={setFormData} departments={departments} courses={courses} faculty={faculty} rooms={rooms} timeSlots={timeSlots} onConflictChange={handleConflictChange} onValidationChange={handleValidationChange} />;
+        return <JointSessionForm formData={formData as unknown as JointSessionFormData} setFormData={setFormData} departments={departments} programs={programs} courses={courses} faculty={faculty} rooms={rooms} timeSlots={timeSlots} onConflictChange={handleConflictChange} onValidationChange={handleValidationChange} />;
       case 'classSplit':
-        return <SplitClassForm formData={formData as unknown as SplitClassFormData} setFormData={setFormData as unknown as (data: SplitClassFormData) => void} departments={departments} courses={courses} faculty={faculty} rooms={rooms} timeSlots={timeSlots} onConflictChange={handleConflictChange} onValidationChange={handleValidationChange} />;
-      default:
-        return null;
+        return <SplitClassForm formData={formData as unknown as SplitClassFormData} setFormData={setFormData as unknown as (data: SplitClassFormData) => void} departments={departments} programs={programs} courses={courses} faculty={faculty} rooms={rooms} timeSlots={timeSlots} onConflictChange={handleConflictChange} onValidationChange={handleValidationChange} />;
+      case 'unifiedSchedule':
+        return <UnifiedSchedulingForm formData={formData} setFormData={setFormData} departments={departments} programs={programs} courses={courses} faculty={faculty} rooms={rooms} timeSlots={timeSlots} onConflictChange={handleConflictChange} onValidationChange={handleValidationChange} initialMode={(formData?.mode as any) || 'add'} />;
     }
   };
 
@@ -159,34 +162,112 @@ export default function FormModal({
             initial={{ scale: 0.9, opacity: 0 }}
             animate={{ scale: 1, opacity: 1 }}
             exit={{ scale: 0.9, opacity: 0 }}
-            className="bg-white rounded-xl shadow-xl max-w-2xl w-full max-h-[90vh] overflow-hidden"
+            className={`bg-white rounded-xl shadow-2xl w-full max-h-[90vh] overflow-hidden flex flex-col ${
+              modalType === 'unifiedSchedule' ? 'max-w-4xl' : 'max-w-2xl'
+            }`}
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="p-6 border-b flex justify-between items-center">
-              <h2 className="text-xl font-bold text-gray-800">
-                {editingItem ? modalTitles[modalType]?.edit : modalTitles[modalType]?.create}
-              </h2>
+            <div className="px-6 py-5 border-b border-gray-200 bg-gradient-to-r from-blue-50 to-indigo-50 flex justify-between items-center">
+              <div>
+                <h2 className="text-2xl font-bold bg-gradient-to-r from-blue-600 to-indigo-600 bg-clip-text text-transparent">
+                  {editingItem ? modalTitles[modalType]?.edit : modalTitles[modalType]?.create}
+                </h2>
+                <p className="text-xs text-gray-500 mt-1">
+                  {modalType === 'jointSession' ? 'Configure courses, time, faculty, and room' : 
+                   modalType === 'classSplit' ? 'Define groups, capacities, and schedules' : 
+                   'Complete all required fields'}
+                </p>
+              </div>
               <button
                 onClick={closeModal}
-                className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
+                className="p-2 hover:bg-white rounded-lg transition-all duration-200 text-gray-400 hover:text-gray-600 hover:shadow-sm"
+                title="Close modal"
               >
-                <X className="w-5 h-5 text-gray-500" />
+                <X className="w-6 h-6" />
               </button>
             </div>
 
-            <div className="p-6 max-h-[60vh] overflow-y-auto">
-              {renderForm()}
-              
-              {/* Validation Summary */}
-              {(validationErrors.length > 0 || isFormValid) && (
-                <div className="mt-6">
-                  <ValidationSummary 
-                    errors={validationErrors} 
-                    isValid={isFormValid} 
-                    showSuccess={isFormValid && validationErrors.length === 0}
-                  />
-                </div>
-              )}
+            <div className="flex-1 overflow-y-auto">
+              <div className="px-6 py-6">
+                {renderForm()}
+                
+                {/* Pre-Save Summary Cards */}
+                {modalType === 'jointSession' && (formData as unknown as JointSessionFormData)?.courseId && (formData as unknown as JointSessionFormData).programGroups?.length > 0 && (
+                  <div className="mt-6 p-4 bg-blue-50 border border-blue-200 rounded-lg">
+                    <h4 className="text-sm font-semibold text-blue-900 mb-3">Joint Session Summary</h4>
+                    <div className="grid grid-cols-2 gap-3 text-sm">
+                      <div className="flex justify-between">
+                        <span className="text-blue-800">Course:</span>
+                        <span className="font-medium text-blue-900">{courses?.find(c => c.id === (formData as unknown as JointSessionFormData).courseId)?.code || 'Not assigned'}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-blue-800">Program Groups:</span>
+                        <span className="font-medium text-blue-900">{(formData as unknown as JointSessionFormData).programGroups?.length || 0}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-blue-800">Time:</span>
+                        <span className="font-medium text-blue-900">
+                          {(formData as unknown as JointSessionFormData).startTime} - {(formData as unknown as JointSessionFormData).endTime}
+                        </span>
+                      </div>
+                      <div className="flex justify-between col-span-2">
+                        <span className="text-blue-800">Faculty:</span>
+                        <span className="font-medium text-blue-900">
+                          {faculty?.find(f => f.id === (formData as unknown as JointSessionFormData).facultyId)?.firstName}{' '}
+                          {faculty?.find(f => f.id === (formData as unknown as JointSessionFormData).facultyId)?.lastName}
+                        </span>
+                      </div>
+                      <div className="flex justify-between col-span-2">
+                        <span className="text-blue-800">Room:</span>
+                        <span className="font-medium text-blue-900">
+                          {rooms?.find(r => r.id === (formData as unknown as JointSessionFormData).roomId)?.code || 'Not assigned'}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {modalType === 'classSplit' && (formData as unknown as SplitClassFormData)?.groups && (formData as unknown as SplitClassFormData).groups.length > 0 && (
+                  <div className="mt-6 p-4 bg-indigo-50 border border-indigo-200 rounded-lg">
+                    <h4 className="text-sm font-semibold text-indigo-900 mb-3">Class Split Summary</h4>
+                    <div className="grid grid-cols-2 gap-3 text-sm">
+                      <div className="flex justify-between">
+                        <span className="text-indigo-800">Groups:</span>
+                        <span className="font-medium text-indigo-900">{(formData as unknown as SplitClassFormData).groups?.length || 0}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-indigo-800">Total Capacity:</span>
+                        <span className="font-medium text-indigo-900">
+                          {(formData as unknown as SplitClassFormData).groups?.reduce((sum: number, g: any) => sum + (g.maxStudents || 0), 0) || 0} students
+                        </span>
+                      </div>
+                      <div className="flex justify-between col-span-2">
+                        <span className="text-indigo-800">Base Session Time:</span>
+                        <span className="font-medium text-indigo-900">
+                          {(formData as unknown as SplitClassFormData).startTime} - {(formData as unknown as SplitClassFormData).endTime}
+                        </span>
+                      </div>
+                      <div className="flex justify-between col-span-2">
+                        <span className="text-indigo-800">Course:</span>
+                        <span className="font-medium text-indigo-900">
+                          {courses?.find(c => c.id === (formData as unknown as SplitClassFormData).courseId)?.code}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                )}
+                
+                {/* Validation Summary */}
+                {(validationErrors.length > 0 || isFormValid) && (
+                  <div className="mt-6">
+                    <ValidationSummary 
+                      errors={validationErrors} 
+                      isValid={isFormValid} 
+                      showSuccess={isFormValid && validationErrors.length === 0}
+                    />
+                  </div>
+                )}
+              </div>
             </div>
 
             {/* Debug Panel - only shown in development
@@ -205,22 +286,24 @@ export default function FormModal({
               />
             )} */}
 
-            <div className="p-6 border-t flex justify-end gap-3">
+            <div className="px-6 py-4 border-t border-gray-200 bg-gray-50 flex justify-end gap-3">
               <button
                 onClick={closeModal}
-                className="px-4 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition-colors"
+                className="px-4 py-2 bg-white text-gray-700 border border-gray-300 rounded-lg hover:bg-gray-50 transition-all duration-200 font-medium"
               >
                 Cancel
               </button>
               <button
                 onClick={editingItem ? handleUpdate : handleCreate}
-                disabled={!isFormValid || !!(currentConflictResult && !currentConflictResult.canProceed)}
-                className={`px-4 py-2 rounded-lg transition-colors ${
-                  !isFormValid || (currentConflictResult && !currentConflictResult.canProceed)
+                disabled={!isFormValid || !!(currentConflictResult && currentConflictResult.hasConflicts && !currentConflictResult.canProceed)}
+                className={`px-5 py-2 rounded-lg transition-all duration-200 font-medium flex items-center gap-2 ${
+                  !isFormValid || (currentConflictResult && currentConflictResult.hasConflicts && !currentConflictResult.canProceed)
                     ? 'bg-gray-300 text-gray-500 cursor-not-allowed'
-                    : 'bg-blue-600 text-white hover:bg-blue-700'
+                    : 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white hover:from-blue-700 hover:to-indigo-700 shadow-lg hover:shadow-xl'
                 }`}
+                title={!isFormValid ? 'Form validation failed' : (currentConflictResult && currentConflictResult.hasConflicts && !currentConflictResult.canProceed) ? 'Cannot proceed due to conflicts' : 'Click to save'}
               >
+                <Save className="w-4 h-4" />
                 {editingItem ? 'Update' : 'Create'}
               </button>
             </div>

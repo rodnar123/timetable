@@ -86,6 +86,62 @@ export const departmentImportConfig: ImportConfig<Department> = {
       'Head of Department': 'Dr. Robert Johnson',
       'Email': 'me@university.edu',
       'Phone': '+1-555-0103'
+    },
+    {
+      'Department Code': 'CE',
+      'Department Name': 'Civil Engineering',
+      'Description': 'Department of Civil and Structural Engineering',
+      'Head of Department': 'Prof. Sarah Williams',
+      'Email': 'ce@university.edu',
+      'Phone': '+1-555-0104'
+    },
+    {
+      'Department Code': 'BE',
+      'Department Name': 'Biomedical Engineering',
+      'Description': 'Department of Biomedical and Health Sciences',
+      'Head of Department': 'Dr. Michael Brown',
+      'Email': 'be@university.edu',
+      'Phone': '+1-555-0105'
+    },
+    {
+      'Department Code': 'CH',
+      'Department Name': 'Chemistry',
+      'Description': 'Department of Chemistry and Chemical Engineering',
+      'Head of Department': 'Prof. Emily Davis',
+      'Email': 'ch@university.edu',
+      'Phone': '+1-555-0106'
+    },
+    {
+      'Department Code': 'PH',
+      'Department Name': 'Physics',
+      'Description': 'Department of Physics and Astronomy',
+      'Head of Department': 'Dr. David Miller',
+      'Email': 'ph@university.edu',
+      'Phone': '+1-555-0107'
+    },
+    {
+      'Department Code': 'MA',
+      'Department Name': 'Mathematics',
+      'Description': 'Department of Mathematics and Applied Sciences',
+      'Head of Department': 'Prof. Jennifer Wilson',
+      'Email': 'ma@university.edu',
+      'Phone': '+1-555-0108'
+    },
+    {
+      'Department Code': 'EN',
+      'Department Name': 'English',
+      'Description': 'Department of English Language and Literature',
+      'Head of Department': 'Dr. Charles Anderson',
+      'Email': 'en@university.edu',
+      'Phone': '+1-555-0109'
+    },
+    {
+      'Department Code': 'BU',
+      'Department Name': 'Business Administration',
+      'Description': 'Department of Business and Management Studies',
+      'Head of Department': 'Prof. Rebecca Taylor',
+      'Email': 'bu@university.edu',
+      'Phone': '+1-555-0110'
     }
   ]
 };
@@ -167,6 +223,14 @@ export const programImportConfig: ImportConfig<Program> = {
       'Degree Type': 'Bachelor'
     },
     {
+      'Program Code': 'MSCS',
+      'Program Name': 'Master of Science in Computer Science',
+      'Description': 'Advanced program in computer science research and development',
+      'Duration (years)': 2,
+      'Department Code': 'CS',
+      'Degree Type': 'Master'
+    },
+    {
       'Program Code': 'BSEE',
       'Program Name': 'Bachelor of Science in Electrical Engineering',
       'Description': 'Program focusing on electrical and electronics engineering',
@@ -175,12 +239,60 @@ export const programImportConfig: ImportConfig<Program> = {
       'Degree Type': 'Bachelor'
     },
     {
-      'Program Code': 'MSCS',
-      'Program Name': 'Master of Science in Computer Science',
-      'Description': 'Advanced program in computer science research and development',
-      'Duration (years)': 2,
-      'Department Code': 'CS',
-      'Degree Type': 'Master'
+      'Program Code': 'BSME',
+      'Program Name': 'Bachelor of Science in Mechanical Engineering',
+      'Description': 'Program for mechanical design and manufacturing',
+      'Duration (years)': 4,
+      'Department Code': 'ME',
+      'Degree Type': 'Bachelor'
+    },
+    {
+      'Program Code': 'BSCE',
+      'Program Name': 'Bachelor of Science in Civil Engineering',
+      'Description': 'Program for infrastructure and construction engineering',
+      'Duration (years)': 4,
+      'Department Code': 'CE',
+      'Degree Type': 'Bachelor'
+    },
+    {
+      'Program Code': 'BSBE',
+      'Program Name': 'Bachelor of Science in Biomedical Engineering',
+      'Description': 'Program combining engineering with biomedical sciences',
+      'Duration (years)': 4,
+      'Department Code': 'BE',
+      'Degree Type': 'Bachelor'
+    },
+    {
+      'Program Code': 'BSCH',
+      'Program Name': 'Bachelor of Science in Chemistry',
+      'Description': 'Program focused on chemical sciences and research',
+      'Duration (years)': 4,
+      'Department Code': 'CH',
+      'Degree Type': 'Bachelor'
+    },
+    {
+      'Program Code': 'BSPH',
+      'Program Name': 'Bachelor of Science in Physics',
+      'Description': 'Program in physics and theoretical sciences',
+      'Duration (years)': 4,
+      'Department Code': 'PH',
+      'Degree Type': 'Bachelor'
+    },
+    {
+      'Program Code': 'BSMA',
+      'Program Name': 'Bachelor of Science in Mathematics',
+      'Description': 'Program in pure and applied mathematics',
+      'Duration (years)': 4,
+      'Department Code': 'MA',
+      'Degree Type': 'Bachelor'
+    },
+    {
+      'Program Code': 'BSBA',
+      'Program Name': 'Bachelor of Science in Business Administration',
+      'Description': 'Program in business management and entrepreneurship',
+      'Duration (years)': 4,
+      'Department Code': 'BU',
+      'Degree Type': 'Bachelor'
     }
   ]
 };
@@ -304,6 +416,16 @@ export const courseImportConfig: ImportConfig<Course> = {
       'Course Type': 'Core'
     },
     {
+      'Course Code': 'CS301',
+      'Course Name': 'Database Management Systems',
+      'Description': 'Design and implementation of database systems',
+      'Credits': 4,
+      'Department Code': 'CS',
+      'Year Level': 3,
+      'Semester': 1,
+      'Course Type': 'Core'
+    },
+    {
       'Course Code': 'EE101',
       'Course Name': 'Circuit Analysis',
       'Description': 'Basic principles of electrical circuit analysis',
@@ -311,6 +433,66 @@ export const courseImportConfig: ImportConfig<Course> = {
       'Department Code': 'EE',
       'Year Level': 1,
       'Semester': 2,
+      'Course Type': 'Core'
+    },
+    {
+      'Course Code': 'EE201',
+      'Course Name': 'Digital Electronics',
+      'Description': 'Logic gates, combinational and sequential circuits',
+      'Credits': 4,
+      'Department Code': 'EE',
+      'Year Level': 2,
+      'Semester': 1,
+      'Course Type': 'Core'
+    },
+    {
+      'Course Code': 'ME101',
+      'Course Name': 'Engineering Mechanics',
+      'Description': 'Statics and dynamics of mechanical systems',
+      'Credits': 4,
+      'Department Code': 'ME',
+      'Year Level': 1,
+      'Semester': 1,
+      'Course Type': 'Core'
+    },
+    {
+      'Course Code': 'CE101',
+      'Course Name': 'Structural Analysis',
+      'Description': 'Analysis of structures and load calculations',
+      'Credits': 3,
+      'Department Code': 'CE',
+      'Year Level': 2,
+      'Semester': 1,
+      'Course Type': 'Core'
+    },
+    {
+      'Course Code': 'CH101',
+      'Course Name': 'Organic Chemistry',
+      'Description': 'Structure, properties, and reactions of organic compounds',
+      'Credits': 4,
+      'Department Code': 'CH',
+      'Year Level': 1,
+      'Semester': 1,
+      'Course Type': 'Core'
+    },
+    {
+      'Course Code': 'PH101',
+      'Course Name': 'Classical Mechanics',
+      'Description': 'Motion, forces, and energy in classical physics',
+      'Credits': 4,
+      'Department Code': 'PH',
+      'Year Level': 1,
+      'Semester': 1,
+      'Course Type': 'Core'
+    },
+    {
+      'Course Code': 'MA201',
+      'Course Name': 'Calculus II',
+      'Description': 'Integration, series, and multivariable calculus',
+      'Credits': 4,
+      'Department Code': 'MA',
+      'Year Level': 2,
+      'Semester': 1,
       'Course Type': 'Core'
     }
   ]
@@ -358,7 +540,7 @@ export const facultyImportConfig: ImportConfig<Faculty> = {
     // Staff ID uniqueness check
     if (row.staffId) {
       const staffId = String(row.staffId).trim();
-      if (faculty.some(f => f.staffId === staffId)) {
+      if (faculty.some(f => f.staffId && f.staffId === staffId)) {
         errors.push(`Staff ID "${staffId}" already exists`);
       }
     }
@@ -372,7 +554,7 @@ export const facultyImportConfig: ImportConfig<Faculty> = {
       
       // Email uniqueness check
       const email = String(row.email).trim().toLowerCase();
-      if (faculty.some(f => f.email.toLowerCase() === email)) {
+      if (faculty.some(f => f.email && f.email.toLowerCase() === email)) {
         errors.push(`Email "${row.email}" already exists`);
       }
     }
@@ -440,6 +622,90 @@ export const facultyImportConfig: ImportConfig<Faculty> = {
       'Specialization': 'Thermodynamics',
       'Office Number': 'ME-301',
       'Office Hours': 'Mon-Fri 09:00-11:00'
+    },
+    {
+      'Staff ID': 'FAC004',
+      'First Name': 'Sarah',
+      'Last Name': 'Williams',
+      'Title': 'Prof.',
+      'Email': 'sarah.williams@university.edu',
+      'Phone': '+1-555-1004',
+      'Department Code': 'CE',
+      'Specialization': 'Structural Engineering',
+      'Office Number': 'CE-215',
+      'Office Hours': 'Wed-Fri 11:00-13:00'
+    },
+    {
+      'Staff ID': 'FAC005',
+      'First Name': 'Michael',
+      'Last Name': 'Brown',
+      'Title': 'Dr.',
+      'Email': 'michael.brown@university.edu',
+      'Phone': '+1-555-1005',
+      'Department Code': 'BE',
+      'Specialization': 'Medical Devices',
+      'Office Number': 'BE-120',
+      'Office Hours': 'Mon-Tue 13:00-15:00'
+    },
+    {
+      'Staff ID': 'FAC006',
+      'First Name': 'Emily',
+      'Last Name': 'Davis',
+      'Title': 'Prof.',
+      'Email': 'emily.davis@university.edu',
+      'Phone': '+1-555-1006',
+      'Department Code': 'CH',
+      'Specialization': 'Analytical Chemistry',
+      'Office Number': 'CH-305',
+      'Office Hours': 'Thu-Fri 10:00-12:00'
+    },
+    {
+      'Staff ID': 'FAC007',
+      'First Name': 'David',
+      'Last Name': 'Miller',
+      'Title': 'Dr.',
+      'Email': 'david.miller@university.edu',
+      'Phone': '+1-555-1007',
+      'Department Code': 'PH',
+      'Specialization': 'Quantum Mechanics',
+      'Office Number': 'PH-410',
+      'Office Hours': 'Tue-Wed 14:00-16:00'
+    },
+    {
+      'Staff ID': 'FAC008',
+      'First Name': 'Jennifer',
+      'Last Name': 'Wilson',
+      'Title': 'Prof.',
+      'Email': 'jennifer.wilson@university.edu',
+      'Phone': '+1-555-1008',
+      'Department Code': 'MA',
+      'Specialization': 'Abstract Algebra',
+      'Office Number': 'MA-210',
+      'Office Hours': 'Mon-Thu 09:00-10:00'
+    },
+    {
+      'Staff ID': 'FAC009',
+      'First Name': 'Charles',
+      'Last Name': 'Anderson',
+      'Title': 'Dr.',
+      'Email': 'charles.anderson@university.edu',
+      'Phone': '+1-555-1009',
+      'Department Code': 'EN',
+      'Specialization': 'Shakespeare Studies',
+      'Office Number': 'EN-315',
+      'Office Hours': 'Wed-Fri 15:00-17:00'
+    },
+    {
+      'Staff ID': 'FAC010',
+      'First Name': 'Rebecca',
+      'Last Name': 'Taylor',
+      'Title': 'Prof.',
+      'Email': 'rebecca.taylor@university.edu',
+      'Phone': '+1-555-1010',
+      'Department Code': 'BU',
+      'Specialization': 'Strategic Management',
+      'Office Number': 'BU-401',
+      'Office Hours': 'Mon-Tue 10:00-12:00'
     }
   ]
 };
@@ -540,7 +806,17 @@ export const roomImportConfig: ImportConfig<Room> = {
       'Building': 'Engineering Building',
       'Floor': 1,
       'Capacity': 40,
-      'Room Type': 'Computer',
+      'Room Type': 'Lab',
+      'Equipment': 'Computers, Projector, Whiteboard',
+      'Available': 'true'
+    },
+    {
+      'Room Code': 'CS102',
+      'Room Name': 'Computer Science Lab 2',
+      'Building': 'Engineering Building',
+      'Floor': 1,
+      'Capacity': 40,
+      'Room Type': 'Lab',
       'Equipment': 'Computers, Projector, Whiteboard',
       'Available': 'true'
     },
@@ -555,6 +831,16 @@ export const roomImportConfig: ImportConfig<Room> = {
       'Available': 'true'
     },
     {
+      'Room Code': 'LH202',
+      'Room Name': 'Lecture Hall 202',
+      'Building': 'Academic Building',
+      'Floor': 2,
+      'Capacity': 120,
+      'Room Type': 'Lecture',
+      'Equipment': 'Projector, Audio System, Podium',
+      'Available': 'true'
+    },
+    {
       'Room Code': 'LAB301',
       'Room Name': 'Physics Laboratory',
       'Building': 'Science Building',
@@ -562,6 +848,56 @@ export const roomImportConfig: ImportConfig<Room> = {
       'Capacity': 30,
       'Room Type': 'Lab',
       'Equipment': 'Lab Equipment, Safety Gear, Fume Hood',
+      'Available': 'true'
+    },
+    {
+      'Room Code': 'LAB302',
+      'Room Name': 'Chemistry Laboratory',
+      'Building': 'Science Building',
+      'Floor': 3,
+      'Capacity': 30,
+      'Room Type': 'Lab',
+      'Equipment': 'Lab Equipment, Fume Hood, Safety Gear',
+      'Available': 'true'
+    },
+    {
+      'Room Code': 'CL401',
+      'Room Name': 'Classroom A',
+      'Building': 'Academic Building',
+      'Floor': 4,
+      'Capacity': 50,
+      'Room Type': 'Classroom',
+      'Equipment': 'Whiteboard, Projector, AC',
+      'Available': 'true'
+    },
+    {
+      'Room Code': 'CL402',
+      'Room Name': 'Classroom B',
+      'Building': 'Academic Building',
+      'Floor': 4,
+      'Capacity': 50,
+      'Room Type': 'Classroom',
+      'Equipment': 'Whiteboard, Projector, AC',
+      'Available': 'true'
+    },
+    {
+      'Room Code': 'SEM501',
+      'Room Name': 'Seminar Room',
+      'Building': 'Administrative Building',
+      'Floor': 5,
+      'Capacity': 30,
+      'Room Type': 'Seminar',
+      'Equipment': 'Whiteboard, Round Table, Chairs',
+      'Available': 'true'
+    },
+    {
+      'Room Code': 'CONF502',
+      'Room Name': 'Conference Room',
+      'Building': 'Administrative Building',
+      'Floor': 5,
+      'Capacity': 20,
+      'Room Type': 'Seminar',
+      'Equipment': 'Video Conference, Whiteboard, Printer',
       'Available': 'true'
     }
   ]

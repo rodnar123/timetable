@@ -54,21 +54,24 @@ export default function FacultySection({
     <motion.div
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
-      className="space-y-6"
+      className="space-y-8"
     >
+      <motion.div initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }}>
+        <h1 className="text-4xl font-bold bg-gradient-to-r from-amber-600 to-amber-800 bg-clip-text text-transparent mb-2">Faculty Members</h1>
+        <p className="text-slate-600 font-medium">Manage faculty and academic staff</p>
+      </motion.div>
       <div className="flex justify-between items-center">
-        <h2 className="text-3xl font-bold text-gray-800">Faculty Members</h2>
-        <div className="flex gap-2">
+        <div className="flex gap-3">
           <button
             onClick={() => setShowImportModal(true)}
-            className="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors flex items-center gap-2"
+            className="px-4 py-2.5 bg-gradient-to-r from-green-600 to-green-700 text-white rounded-xl hover:shadow-lg transition-all duration-200 font-semibold flex items-center gap-2"
           >
             <Upload className="w-4 h-4" />
             Bulk Import
           </button>
           <button
             onClick={() => openModal('faculty')}
-            className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors flex items-center gap-2"
+            className="px-4 py-2.5 bg-gradient-to-r from-amber-600 to-amber-700 text-white rounded-xl hover:shadow-lg transition-all duration-200 font-semibold flex items-center gap-2"
           >
             <Plus className="w-4 h-4" />
             Add Faculty
@@ -77,54 +80,68 @@ export default function FacultySection({
       </div>
 
       {/* Summary Stats */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div className="bg-white rounded-lg shadow p-4">
-          <div className="flex items-center justify-between">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <motion.div whileHover={{ y: -6 }} className="bg-gradient-to-br from-amber-50 to-amber-100 rounded-2xl shadow-lg p-6 border border-amber-200">
+          <div className="flex items-center justify-between mb-4">
             <div>
-              <p className="text-sm text-gray-600">Total Faculty</p>
-              <p className="text-2xl font-bold text-gray-800">{faculty.length}</p>
+              <p className="text-sm font-semibold text-amber-700 uppercase tracking-wide">Total Faculty</p>
+              <p className="text-4xl font-bold text-amber-900 mt-2">{faculty.length}</p>
             </div>
-            <Users className="w-8 h-8 text-blue-500" />
+            <div className="w-14 h-14 bg-amber-600 rounded-xl flex items-center justify-center">
+              <Users className="w-7 h-7 text-white" />
+            </div>
           </div>
-        </div>
-        <div className="bg-white rounded-lg shadow p-4">
-          <div className="flex items-center justify-between">
+          <div className="w-full bg-amber-200 rounded-full h-2">
+            <div className="bg-amber-600 h-2 rounded-full" style={{width: '80%'}}></div>
+          </div>
+        </motion.div>
+        <motion.div whileHover={{ y: -6 }} className="bg-gradient-to-br from-blue-50 to-blue-100 rounded-2xl shadow-lg p-6 border border-blue-200">
+          <div className="flex items-center justify-between mb-4">
             <div>
-              <p className="text-sm text-gray-600">With Office Hours</p>
-              <p className="text-2xl font-bold text-gray-800">{facultyWithOfficeHours}</p>
+              <p className="text-sm font-semibold text-blue-700 uppercase tracking-wide">With Office Hours</p>
+              <p className="text-4xl font-bold text-blue-900 mt-2">{facultyWithOfficeHours}</p>
             </div>
-            <Building2 className="w-8 h-8 text-green-500" />
+            <div className="w-14 h-14 bg-blue-600 rounded-xl flex items-center justify-center">
+              <Building2 className="w-7 h-7 text-white" />
+            </div>
           </div>
-        </div>
-        <div className="bg-white rounded-lg shadow p-4">
-          <div className="flex items-center justify-between">
+          <div className="w-full bg-blue-200 rounded-full h-2">
+            <div className="bg-blue-600 h-2 rounded-full" style={{width: '65%'}}></div>
+          </div>
+        </motion.div>
+        <motion.div whileHover={{ y: -6 }} className="bg-gradient-to-br from-purple-50 to-purple-100 rounded-2xl shadow-lg p-6 border border-purple-200">
+          <div className="flex items-center justify-between mb-4">
             <div>
-              <p className="text-sm text-gray-600">Largest Department</p>
-              <p className="text-lg font-bold text-gray-800">{facultyByDept?.dept || 'N/A'}</p>
-              <p className="text-sm text-gray-500">{facultyByDept?.count || 0} members</p>
+              <p className="text-sm font-semibold text-purple-700 uppercase tracking-wide">Largest Department</p>
+              <p className="text-4xl font-bold text-purple-900 mt-2">{facultyByDept?.count || 0}</p>
             </div>
-            <Mail className="w-8 h-8 text-purple-500" />
+            <div className="w-14 h-14 bg-purple-600 rounded-xl flex items-center justify-center">
+              <Mail className="w-7 h-7 text-white" />
+            </div>
           </div>
-        </div>
+          <div className="w-full bg-purple-200 rounded-full h-2">
+            <div className="bg-purple-600 h-2 rounded-full" style={{width: '75%'}}></div>
+          </div>
+        </motion.div>
       </div>
 
       {/* Search and Filters */}
-      <div className="bg-white p-4 rounded-xl shadow-lg border border-gray-100">
+      <div className="bg-gradient-to-br from-slate-50 to-slate-100 p-6 rounded-2xl shadow-lg border border-slate-200">
         <div className="flex flex-col md:flex-row gap-4">
           <div className="flex-1 relative">
-            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
+            <Search className="absolute left-4 top-1/2 transform -translate-y-1/2 text-amber-600 w-5 h-5" />
             <input
               type="text"
               placeholder="Search faculty by name, ID, or email..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="w-full pl-12 pr-4 py-3 border border-amber-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500 bg-white font-medium"
             />
           </div>
           <select
             value={selectedDepartment}
             onChange={(e) => setSelectedDepartment(e.target.value)}
-            className="px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+            className="px-4 py-3 border border-amber-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500 bg-white font-medium"
           >
             <option value="all">All Departments</option>
             {departments.map(dept => (
@@ -134,13 +151,13 @@ export default function FacultySection({
           <div className="flex gap-2">
             <button
               onClick={() => setSelectedView('grid')}
-              className={`p-2 rounded-lg transition-colors ${selectedView === 'grid' ? 'bg-blue-100 text-blue-600' : 'bg-gray-100 text-gray-600'}`}
+              className={`p-3 rounded-xl transition-all duration-200 font-semibold ${selectedView === 'grid' ? 'bg-gradient-to-r from-amber-600 to-amber-700 text-white shadow-lg' : 'bg-white text-amber-600 border border-amber-200 hover:bg-amber-50'}`}
             >
               <Grid className="w-5 h-5" />
             </button>
             <button
               onClick={() => setSelectedView('list')}
-              className={`p-2 rounded-lg transition-colors ${selectedView === 'list' ? 'bg-blue-100 text-blue-600' : 'bg-gray-100 text-gray-600'}`}
+              className={`p-3 rounded-xl transition-all duration-200 font-semibold ${selectedView === 'list' ? 'bg-gradient-to-r from-amber-600 to-amber-700 text-white shadow-lg' : 'bg-white text-amber-600 border border-amber-200 hover:bg-amber-50'}`}
             >
               <List className="w-5 h-5" />
             </button>

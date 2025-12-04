@@ -172,18 +172,21 @@ export default function AttendanceModal({
 
   return (
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-      <div className="bg-white rounded-lg w-full max-w-4xl max-h-[90vh] overflow-hidden flex flex-col">
+      <div className="bg-white rounded-xl shadow-2xl w-full max-w-4xl max-h-[90vh] overflow-hidden flex flex-col">
         {/* Header */}
-        <div className="flex justify-between items-center p-6 border-b">
+        <div className="px-6 py-5 border-b border-gray-200 bg-gradient-to-r from-blue-50 to-indigo-50 flex justify-between items-center">
           <div>
-            <h2 className="text-xl font-bold text-gray-900">Mark Attendance</h2>
-            <p className="text-sm text-gray-500 mt-1">
-              {course.code} - {course.name} | Year {timeSlot.yearLevel} | {new Date(date).toLocaleDateString()}
+            <h2 className="text-2xl font-bold bg-gradient-to-r from-blue-600 to-indigo-600 bg-clip-text text-transparent">
+              Mark Attendance
+            </h2>
+            <p className="text-xs text-gray-600 mt-1">
+              {course.code} • {course.name} • Year {timeSlot.yearLevel} • {new Date(date).toLocaleDateString()}
             </p>
           </div>
           <button 
             onClick={onClose} 
-            className="text-gray-400 hover:text-gray-500 transition-colors"
+            className="p-2 hover:bg-white rounded-lg transition-all duration-200 text-gray-400 hover:text-gray-600"
+            title="Close modal"
           >
             <X className="w-6 h-6" />
           </button>
@@ -337,33 +340,48 @@ export default function AttendanceModal({
         </div>
 
         {/* Footer */}
-        <div className="border-t p-6 bg-gray-50">
-          <div className="flex justify-between items-center">
-            <p className="text-sm text-gray-600">
+        <div className="border-t border-gray-200 px-6 py-4 bg-gray-50 flex justify-between items-center">
+          <div className="flex items-center gap-4">
+            <p className="text-sm text-gray-600 font-medium">
               <Users className="w-4 h-4 inline mr-1" />
-              Total Students: {students.length}
+              Total: {students.length}
             </p>
-            <div className="flex gap-3">
-              <button
-                type="button"
-                onClick={onClose}
-                className="px-4 py-2 text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors"
-              >
-                Cancel
-              </button>
-              <button
-                onClick={handleSubmit}
-                disabled={isSubmitting}
-                className={`px-4 py-2 rounded-lg flex items-center gap-2 transition-colors ${
-                  isSubmitting
-                    ? 'bg-gray-300 text-gray-500 cursor-not-allowed'
-                    : 'bg-blue-600 text-white hover:bg-blue-700'
-                }`}
-              >
-                <Save className="w-4 h-4" />
-                {isSubmitting ? 'Saving...' : 'Save Attendance'}
-              </button>
+            <div className="h-6 border-l border-gray-300"></div>
+            <div className="flex gap-4 text-xs font-medium">
+              <span className="flex items-center gap-1 text-green-600">
+                <CheckCircle className="w-4 h-4" /> {stats.present}
+              </span>
+              <span className="flex items-center gap-1 text-red-600">
+                <XCircle className="w-4 h-4" /> {stats.absent}
+              </span>
+              <span className="flex items-center gap-1 text-yellow-600">
+                <Clock className="w-4 h-4" /> {stats.late}
+              </span>
+              <span className="flex items-center gap-1 text-blue-600">
+                <AlertCircle className="w-4 h-4" /> {stats.excused}
+              </span>
             </div>
+          </div>
+          <div className="flex gap-3">
+            <button
+              type="button"
+              onClick={onClose}
+              className="px-4 py-2 text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-all duration-200 font-medium"
+            >
+              Cancel
+            </button>
+            <button
+              onClick={handleSubmit}
+              disabled={isSubmitting}
+              className={`px-5 py-2 rounded-lg flex items-center gap-2 transition-all duration-200 font-medium ${
+                isSubmitting
+                  ? 'bg-gray-300 text-gray-500 cursor-not-allowed'
+                  : 'bg-gradient-to-r from-green-600 to-emerald-600 text-white hover:from-green-700 hover:to-emerald-700 shadow-lg hover:shadow-xl'
+              }`}
+            >
+              <Save className="w-4 h-4" />
+              {isSubmitting ? 'Saving...' : 'Save Attendance'}
+            </button>
           </div>
         </div>
       </div>

@@ -57,21 +57,24 @@ export default function Rooms({
     <motion.div
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
-      className="space-y-6"
+      className="space-y-8"
     >
+      <motion.div initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }}>
+        <h1 className="text-4xl font-bold bg-gradient-to-r from-rose-600 to-rose-800 bg-clip-text text-transparent mb-2">Rooms</h1>
+        <p className="text-slate-600 font-medium">Manage classroom and facility rooms</p>
+      </motion.div>
       <div className="flex justify-between items-center">
-        <h2 className="text-3xl font-bold text-gray-800">Room Management</h2>
-        <div className="flex gap-2">
+        <div className="flex gap-3">
           <button
             onClick={() => setShowImportModal(true)}
-            className="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors flex items-center gap-2"
+            className="px-4 py-2.5 bg-gradient-to-r from-green-600 to-green-700 text-white rounded-xl hover:shadow-lg transition-all duration-200 font-semibold flex items-center gap-2"
           >
             <Upload className="w-4 h-4" />
             Bulk Import
           </button>
           <button
             onClick={() => openModal('room')}
-            className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors flex items-center gap-2"
+            className="px-4 py-2.5 bg-gradient-to-r from-rose-600 to-rose-700 text-white rounded-xl hover:shadow-lg transition-all duration-200 font-semibold flex items-center gap-2"
           >
             <Plus className="w-4 h-4" />
             Add Room
@@ -80,55 +83,68 @@ export default function Rooms({
       </div>
 
       {/* Summary Stats */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div className="bg-white rounded-lg shadow p-4">
-          <div className="flex items-center justify-between">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <motion.div whileHover={{ y: -6 }} className="bg-gradient-to-br from-rose-50 to-rose-100 rounded-2xl shadow-lg p-6 border border-rose-200">
+          <div className="flex items-center justify-between mb-4">
             <div>
-              <p className="text-sm text-gray-600">Total Rooms</p>
-              <p className="text-2xl font-bold text-gray-800">{rooms.length}</p>
+              <p className="text-sm font-semibold text-rose-700 uppercase tracking-wide">Total Rooms</p>
+              <p className="text-4xl font-bold text-rose-900 mt-2">{rooms.length}</p>
             </div>
-            <Building2 className="w-8 h-8 text-blue-500" />
+            <div className="w-14 h-14 bg-rose-600 rounded-xl flex items-center justify-center">
+              <Building2 className="w-7 h-7 text-white" />
+            </div>
           </div>
-        </div>
-        <div className="bg-white rounded-lg shadow p-4">
-          <div className="flex items-center justify-between">
+          <div className="w-full bg-rose-200 rounded-full h-2">
+            <div className="bg-rose-600 h-2 rounded-full" style={{width: '85%'}}></div>
+          </div>
+        </motion.div>
+        <motion.div whileHover={{ y: -6 }} className="bg-gradient-to-br from-green-50 to-green-100 rounded-2xl shadow-lg p-6 border border-green-200">
+          <div className="flex items-center justify-between mb-4">
             <div>
-              <p className="text-sm text-gray-600">Available</p>
-              <p className="text-2xl font-bold text-gray-800">{availableRooms}</p>
-              <p className="text-sm text-gray-500">{rooms.length > 0 ? Math.round((availableRooms / rooms.length) * 100) : 0}%</p>
+              <p className="text-sm font-semibold text-green-700 uppercase tracking-wide">Available</p>
+              <p className="text-4xl font-bold text-green-900 mt-2">{availableRooms}</p>
             </div>
-            <CheckCircle className="w-8 h-8 text-green-500" />
+            <div className="w-14 h-14 bg-green-600 rounded-xl flex items-center justify-center">
+              <CheckCircle className="w-7 h-7 text-white" />
+            </div>
           </div>
-        </div>
-        <div className="bg-white rounded-lg shadow p-4">
-          <div className="flex items-center justify-between">
+          <div className="w-full bg-green-200 rounded-full h-2">
+            <div className="bg-green-600 h-2 rounded-full" style={{width: `${rooms.length > 0 ? Math.round((availableRooms / rooms.length) * 100) : 0}%`}}></div>
+          </div>
+        </motion.div>
+        <motion.div whileHover={{ y: -6 }} className="bg-gradient-to-br from-purple-50 to-purple-100 rounded-2xl shadow-lg p-6 border border-purple-200">
+          <div className="flex items-center justify-between mb-4">
             <div>
-              <p className="text-sm text-gray-600">Avg. Capacity</p>
-              <p className="text-2xl font-bold text-gray-800">{avgCapacity}</p>
-              <p className="text-sm text-gray-500">students</p>
+              <p className="text-sm font-semibold text-purple-700 uppercase tracking-wide">Avg. Capacity</p>
+              <p className="text-4xl font-bold text-purple-900 mt-2">{avgCapacity}</p>
             </div>
-            <Users className="w-8 h-8 text-purple-500" />
+            <div className="w-14 h-14 bg-purple-600 rounded-xl flex items-center justify-center">
+              <Users className="w-7 h-7 text-white" />
+            </div>
           </div>
-        </div>
+          <div className="w-full bg-purple-200 rounded-full h-2">
+            <div className="bg-purple-600 h-2 rounded-full" style={{width: '75%'}}></div>
+          </div>
+        </motion.div>
       </div>
 
       {/* Search and Filters */}
-      <div className="bg-white p-4 rounded-xl shadow-lg border border-gray-100">
+      <div className="bg-gradient-to-br from-slate-50 to-slate-100 p-6 rounded-2xl shadow-lg border border-slate-200">
         <div className="flex flex-col md:flex-row gap-4">
           <div className="flex-1 relative">
-            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
+            <Search className="absolute left-4 top-1/2 transform -translate-y-1/2 text-rose-600 w-5 h-5" />
             <input
               type="text"
               placeholder="Search rooms by code, name, or building..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="w-full pl-12 pr-4 py-3 border border-rose-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-rose-500 bg-white font-medium"
             />
           </div>
           <select
             value={selectedBuilding}
             onChange={(e) => setSelectedBuilding(e.target.value)}
-            className="px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+            className="px-4 py-3 border border-rose-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-rose-500 bg-white font-medium"
           >
             <option value="all">All Buildings</option>
             {buildings.map(building => (
@@ -138,7 +154,7 @@ export default function Rooms({
           <select
             value={selectedType}
             onChange={(e) => setSelectedType(e.target.value)}
-            className="px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+            className="px-4 py-3 border border-rose-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-rose-500 bg-white font-medium"
           >
             <option value="all">All Types</option>
             {roomTypes.map(type => (
@@ -148,7 +164,7 @@ export default function Rooms({
           <select
             value={selectedAvailability}
             onChange={(e) => setSelectedAvailability(e.target.value)}
-            className="px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+            className="px-4 py-3 border border-rose-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-rose-500 bg-white font-medium"
           >
             <option value="all">All Rooms</option>
             <option value="available">Available</option>
@@ -157,13 +173,13 @@ export default function Rooms({
           <div className="flex gap-2">
             <button
               onClick={() => setSelectedView('grid')}
-              className={`p-2 rounded-lg transition-colors ${selectedView === 'grid' ? 'bg-blue-100 text-blue-600' : 'bg-gray-100 text-gray-600'}`}
+              className={`p-3 rounded-xl transition-all duration-200 font-semibold ${selectedView === 'grid' ? 'bg-gradient-to-r from-rose-600 to-rose-700 text-white shadow-lg' : 'bg-white text-rose-600 border border-rose-200 hover:bg-rose-50'}`}
             >
               <Grid className="w-5 h-5" />
             </button>
             <button
               onClick={() => setSelectedView('list')}
-              className={`p-2 rounded-lg transition-colors ${selectedView === 'list' ? 'bg-blue-100 text-blue-600' : 'bg-gray-100 text-gray-600'}`}
+              className={`p-3 rounded-xl transition-all duration-200 font-semibold ${selectedView === 'list' ? 'bg-gradient-to-r from-rose-600 to-rose-700 text-white shadow-lg' : 'bg-white text-rose-600 border border-rose-200 hover:bg-rose-50'}`}
             >
               <List className="w-5 h-5" />
             </button>
@@ -180,8 +196,8 @@ export default function Rooms({
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: index * 0.05 }}
-              whileHover={{ scale: 1.02 }}
-              className="bg-white p-6 rounded-xl shadow-lg border border-gray-100"
+              whileHover={{ y: -4 }}
+              className="bg-gradient-to-br from-rose-50 to-rose-100 p-6 rounded-2xl shadow-lg hover:shadow-2xl border border-rose-200 transition-shadow duration-300"
             >
               <div className="flex justify-between items-start mb-4">
                 <div>

@@ -234,8 +234,8 @@ export const validateTimeSlotForm = (formData: any): ValidationResult => {
     errors.push({ field: 'roomId', message: 'Room is required' });
   }
 
-  if (!formData.day) {
-    errors.push({ field: 'day', message: 'Day is required' });
+  if (formData.dayOfWeek === undefined || formData.dayOfWeek === '' || formData.dayOfWeek === null) {
+    errors.push({ field: 'dayOfWeek', message: 'Day is required' });
   }
 
   if (!formData.startTime) {
@@ -260,36 +260,60 @@ export const validateTimeSlotForm = (formData: any): ValidationResult => {
 export const validateSplitClassForm = (formData: any): ValidationResult => {
   const errors: ValidationError[] = [];
 
+  // Main course and program info
   if (!formData.courseId) {
     errors.push({ field: 'courseId', message: 'Course is required' });
   }
 
-  if (!formData.facultyId) {
-    errors.push({ field: 'facultyId', message: 'Faculty is required' });
+  if (!formData.programId) {
+    errors.push({ field: 'programId', message: 'Program is required' });
   }
 
-  if (!formData.roomId) {
-    errors.push({ field: 'roomId', message: 'Room is required' });
+  if (!formData.yearLevel) {
+    errors.push({ field: 'yearLevel', message: 'Year level is required' });
   }
 
-  if (!formData.dayOfWeek || formData.dayOfWeek < 1 || formData.dayOfWeek > 7) {
-    errors.push({ field: 'dayOfWeek', message: 'Day of week is required' });
-  }
+  // Validate groups
+  if (!formData.groups || !Array.isArray(formData.groups) || formData.groups.length < 2) {
+    errors.push({ field: 'groups', message: 'At least 2 groups are required for a split class' });
+  } else {
+    // Validate each group
+    formData.groups.forEach((group: any, index: number) => {
+      const groupNum = index + 1;
 
-  if (!formData.startTime) {
-    errors.push({ field: 'startTime', message: 'Start time is required' });
-  }
+      if (!group.name || group.name.trim() === '') {
+        errors.push({ field: 'groups', message: `Group ${groupNum}: Name is required` });
+      }
 
-  if (!formData.endTime) {
-    errors.push({ field: 'endTime', message: 'End time is required' });
-  }
+      if (!group.roomId) {
+        errors.push({ field: 'groups', message: `Group ${groupNum}: Room is required` });
+      }
 
-  if (formData.startTime && formData.endTime && formData.startTime >= formData.endTime) {
-    errors.push({ field: 'endTime', message: 'End time must be after start time' });
-  }
+      if (!group.facultyId) {
+        errors.push({ field: 'groups', message: `Group ${groupNum}: Faculty is required` });
+      }
 
-  if (!formData.groups || !Array.isArray(formData.groups) || formData.groups.length === 0) {
-    errors.push({ field: 'groups', message: 'At least one group is required' });
+      const groupDayValue = typeof group.dayOfWeek === 'string' ? parseInt(group.dayOfWeek) : group.dayOfWeek;
+      if (group.dayOfWeek === undefined || group.dayOfWeek === '' || group.dayOfWeek === null || isNaN(groupDayValue) || groupDayValue < 1 || groupDayValue > 7) {
+        errors.push({ field: 'groups', message: `Group ${groupNum}: Day of week is required` });
+      }
+
+      if (!group.startTime) {
+        errors.push({ field: 'groups', message: `Group ${groupNum}: Start time is required` });
+      }
+
+      if (!group.endTime) {
+        errors.push({ field: 'groups', message: `Group ${groupNum}: End time is required` });
+      }
+
+      if (group.startTime && group.endTime && group.startTime >= group.endTime) {
+        errors.push({ field: 'groups', message: `Group ${groupNum}: End time must be after start time` });
+      }
+
+      if (!group.maxStudents || group.maxStudents <= 0) {
+        errors.push({ field: 'groups', message: `Group ${groupNum}: Max students must be greater than 0` });
+      }
+    });
   }
 
   return {
@@ -302,8 +326,34 @@ export const validateSplitClassForm = (formData: any): ValidationResult => {
 export const validateJointSessionForm = (formData: any): ValidationResult => {
   const errors: ValidationError[] = [];
 
-  if (!formData.courses || !Array.isArray(formData.courses) || formData.courses.length < 2) {
-    errors.push({ field: 'courses', message: 'At least two courses are required for a joint session' });
+  // ONE course is required
+  if (!formData.courseId || typeof formData.courseId !== 'string' || formData.courseId.trim() === '') {
+    errors.push({ field: 'courseId', message: 'One course is required for a joint session' });
+  }
+
+  // At least 2 program/year level combinations required
+  if (!formData.programGroups || !Array.isArray(formData.programGroups) || formData.programGroups.length < 2) {
+    errors.push({ field: 'programGroups', message: 'At least two program/year level combinations are required for a joint session' });
+  } else {
+    // Validate each program group has required fields
+    formData.programGroups.forEach((group: any, index: number) => {
+      if (!group.programId || group.programId.trim() === '') {
+        errors.push({ field: 'programGroups', message: `Program group ${index + 1}: Program is required` });
+      }
+      if (!group.yearLevel || group.yearLevel < 1 || group.yearLevel > 4) {
+        errors.push({ field: 'programGroups', message: `Program group ${index + 1}: Valid year level is required` });
+      }
+    });
+    
+    // Check for duplicate program/year combinations
+    const combinations = new Set();
+    formData.programGroups.forEach((group: any) => {
+      const key = `${group.programId}-${group.yearLevel}`;
+      if (combinations.has(key)) {
+        errors.push({ field: 'programGroups', message: `Duplicate program/year level combination detected` });
+      }
+      combinations.add(key);
+    });
   }
 
   if (!formData.facultyId) {
@@ -314,7 +364,8 @@ export const validateJointSessionForm = (formData: any): ValidationResult => {
     errors.push({ field: 'roomId', message: 'Room is required' });
   }
 
-  if (!formData.dayOfWeek || formData.dayOfWeek < 1 || formData.dayOfWeek > 7) {
+  const jointDayValue = typeof formData.dayOfWeek === 'string' ? parseInt(formData.dayOfWeek) : formData.dayOfWeek;
+  if (formData.dayOfWeek === undefined || formData.dayOfWeek === '' || formData.dayOfWeek === null || isNaN(jointDayValue) || jointDayValue < 1 || jointDayValue > 7) {
     errors.push({ field: 'dayOfWeek', message: 'Day of week is required' });
   }
 

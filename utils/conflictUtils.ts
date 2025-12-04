@@ -10,7 +10,7 @@ export interface ConflictCheckResult {
 }
 
 export interface ConflictDetail {
-  type: 'time' | 'faculty' | 'room' | 'course';
+  type: 'time' | 'faculty' | 'room' | 'course' | 'program';
   severity: 'error' | 'warning';
   message: string;
   conflictingSlot?: TimeSlot;

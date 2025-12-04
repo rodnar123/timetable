@@ -2,15 +2,18 @@
 
 import React, { useState, useMemo, useEffect, Dispatch, SetStateAction } from 'react';
 import { motion } from 'framer-motion';
-import { Calendar, Plus, Edit, Trash2, AlertCircle, Printer, ChevronDown, ChevronUp, Clock, Users, Building2, Activity, CheckSquare, QrCode, Link, Unlink, Layers, GitBranch } from 'lucide-react';
+import { Calendar, Plus, Edit, Trash2, AlertCircle, Printer, ChevronDown, ChevronUp, Clock, Users, Building2, Activity, CheckSquare, QrCode, Link, Unlink, Layers, GitBranch, CalendarPlus } from 'lucide-react';
 import { TimeSlot, Course, Faculty, Room, Conflict, ModalType, Department, Student, Attendance, AttendanceCode, QRScanData, ConflictType, ConflictSeverity, GroupType } from '@/types/database';
 import { getDayName} from '@/utils/helpers';
 import PrintReport from '@/components/PrintReport';
+import ScheduleValidationStatus from '@/components/ScheduleValidationStatus';
 import { checkTimeSlotConflicts } from '@/utils/conflictUtils';
-import TimeSlotModal from '../modals/TimeSlotModal';
 import AttendanceModal from '../modals/AttendanceModal';
 import QRAttendanceGenerator from '../QRAttendanceGenerator';
 import { TimetableDB } from '@/services/database';
+import GenerateTimetableModal, { ReportConfig } from '@/components/modals/GenerateTimetableModal';
+import { generateTimetableReport } from '@/services/timetableReportGenerator';
+import { Program } from '@/types/database';
 
 interface TimetableSectionProps {
   timeSlots: TimeSlot[];
@@ -19,6 +22,7 @@ interface TimetableSectionProps {
   rooms: Room[];
   conflicts: Conflict[];
   departments: Department[];
+  programs: Program[];
   students: Student[];
   attendance: Attendance[];
   currentUser: { id: string; role: 'faculty' | 'admin' };
@@ -46,6 +50,7 @@ const TimetableSection: React.FC<TimetableSectionProps> = ({
   rooms,
   conflicts,
   departments,
+  programs,
   students,
   attendance,
   currentUser,
@@ -74,8 +79,6 @@ const TimetableSection: React.FC<TimetableSectionProps> = ({
   const [printData, setPrintData] = useState<any>(null);
   const [isConflictSummaryOpen, setIsConflictSummaryOpen] = useState(true);
   const [isLoading, setIsLoading] = useState(false);
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  const [modalData, setModalData] = useState<TimeSlot | null>(null);
   
   // Attendance modal states
   const [showAttendanceModal, setShowAttendanceModal] = useState(false);
@@ -344,7 +347,14 @@ const TimetableSection: React.FC<TimetableSectionProps> = ({
       const hasTimeOverlap = newStart < existingEnd && newEnd > existingStart;
       
       if (hasTimeOverlap) {
-        if (slot.facultyId && slot.facultyId === existingSlot.facultyId) {
+        // Check if both slots are part of the same joint session (already filtered above, but double-check)
+        const sameJointSession = slot.groupId && existingSlot.groupId && 
+                                 slot.groupId === existingSlot.groupId && 
+                                 slot.groupType === GroupType.Joint && 
+                                 existingSlot.groupType === GroupType.Joint;
+        
+        // Faculty conflict - skip if same joint session
+        if (slot.facultyId && slot.facultyId === existingSlot.facultyId && !sameJointSession) {
           const facultyMember = getFaculty(slot.facultyId);
           potentialConflicts.push({
             id: `faculty-${Date.now()}-${Math.random().toString(36).slice(2)}`,
@@ -359,7 +369,8 @@ const TimetableSection: React.FC<TimetableSectionProps> = ({
           });
         }
         
-        if (slot.roomId && slot.roomId === existingSlot.roomId) {
+        // Room conflict - skip if same joint session
+        if (slot.roomId && slot.roomId === existingSlot.roomId && !sameJointSession) {
           const roomInfo = getRoom(slot.roomId);
           potentialConflicts.push({
             id: `room-${Date.now()}-${Math.random().toString(36).slice(2)}`,
@@ -374,9 +385,17 @@ const TimetableSection: React.FC<TimetableSectionProps> = ({
           });
         }
         
+        // Student/Year level conflict - skip if same joint session AND same course
         if (slot.yearLevel && slot.yearLevel === existingSlot.yearLevel) {
           const newCourse = getCourse(slot.courseId || '');
           const existingCourse = getCourse(existingSlot.courseId);
+          const sameCourse = slot.courseId === existingSlot.courseId;
+          
+          // Skip if same joint session with same course (intentional for joint sessions)
+          if (sameJointSession && sameCourse) {
+            return; // This is the same course being taught to multiple programs - not a conflict
+          }
+          
           const newCourseName = newCourse ? `${newCourse.code} (${newCourse.name})` : 'Unknown Course';
           const existingCourseName = existingCourse ? `${existingCourse.code} (${existingCourse.name})` : 'Unknown Course';
           
@@ -451,9 +470,79 @@ const TimetableSection: React.FC<TimetableSectionProps> = ({
       return;
     }
     
-    // Open modal for editing
-    setModalData(slot);
-    setIsModalOpen(true);
+    // Determine which mode to use based on slot properties
+    let mode: 'add' | 'joint' | 'split' = 'add';
+    let formData: any = { ...slot };
+    
+    if (slot.groupType === GroupType.Joint && slot.groupId) {
+      // Joint session - find all related slots with same groupId
+      mode = 'joint';
+      const relatedSlots = timeSlots.filter(s => s.groupId === slot.groupId && s.groupType === GroupType.Joint);
+      
+      // Build programGroups from related slots
+      const programGroups = relatedSlots.map((s, idx) => ({
+        id: `pg-edit-${s.id}-${idx}`,
+        yearLevel: s.yearLevel,
+        departmentId: s.departmentId
+      }));
+      
+      formData = {
+        ...slot,
+        mode: 'joint',
+        programGroups: programGroups,
+        // Use the common properties from the first slot
+        courseId: slot.courseId,
+        facultyId: slot.facultyId,
+        roomId: slot.roomId,
+        dayOfWeek: slot.dayOfWeek,
+        startTime: slot.startTime,
+        endTime: slot.endTime,
+        type: slot.type,
+        academicYear: slot.academicYear,
+        semester: slot.semester,
+        groupId: slot.groupId
+      };
+    } else if (slot.groupType === GroupType.Split && slot.groupId) {
+      // Split class - find all related slots with same groupId
+      mode = 'split';
+      const relatedSlots = timeSlots.filter(s => s.groupId === slot.groupId && s.groupType === GroupType.Split);
+      
+      // Build groups from related slots
+      const groups = relatedSlots.map((s, idx) => ({
+        id: `grp-edit-${s.id}-${idx}`,
+        name: s.groupName || 'Group',
+        roomId: s.roomId,
+        facultyId: s.facultyId,
+        maxStudents: s.maxStudents || 30,
+        dayOfWeek: s.dayOfWeek,
+        startTime: s.startTime,
+        endTime: s.endTime
+      }));
+      
+      formData = {
+        ...slot,
+        mode: 'split',
+        groups: groups,
+        // Use common properties
+        courseId: slot.courseId,
+        departmentId: slot.departmentId,
+        yearLevel: slot.yearLevel,
+        academicYear: slot.academicYear,
+        semester: slot.semester,
+        groupId: slot.groupId,
+        type: slot.type
+      };
+    } else {
+      // Regular time slot
+      mode = 'add';
+      formData = {
+        ...slot,
+        mode: 'add'
+      };
+    }
+    
+    // Open unified schedule modal with appropriate mode and data
+    openModal('unifiedSchedule', formData);
   };
 
   // Updated handleAddTimeSlot
@@ -466,75 +555,10 @@ const TimetableSection: React.FC<TimetableSectionProps> = ({
     }
     
     // Open modal for new time slot
-    setModalData(null); // null indicates new entry
-    setIsModalOpen(true);
+    openModal('timeslot');
   };
 
-  // Updated handleSaveTimeSlot with database persistence
-  const handleSaveTimeSlot = async (formData: Partial<TimeSlot>) => {
-    if (!db) {
-      showAlert('error', 'Database not initialized');
-      return;
-    }
 
-    try {
-      // Final conflict check (the modal already does this, but double-check)
-      const conflictResult = checkTimeSlotConflicts(
-        formData,
-        timeSlots,
-        formData.id
-      );
-      
-      if (conflictResult.hasConflicts && !conflictResult.canProceed) {
-        showAlert('error', 'Cannot save due to conflicts');
-        throw new Error('Conflicts detected');
-      }
-      
-      if (formData.id) {
-        // Update existing - USE DATABASE
-        const updated = await db.update<TimeSlot>('timeSlots', formData.id, {
-          ...formData,
-          updatedAt: new Date()
-        });
-        
-        if (updated) {
-          const updatedList = timeSlots.map(slot => slot.id === formData.id ? updated : slot);
-          setTimeSlots(updatedList);
-          
-          // Clear conflicts for this slot
-          const updatedConflicts = conflicts.filter(conflict => 
-            !conflict.affectedSlots.includes(formData.id!)
-          );
-          setConflicts(updatedConflicts);
-          
-          onRecalculateConflicts?.(updatedList); // NEW: refresh conflicts
-          showAlert('success', 'Time slot updated successfully');
-        }
-      } else {
-        // Create new
-        const newSlot = await db.create<TimeSlot>('timeSlots', {
-          ...formData,
-          academicYear: formData.academicYear || selectedYear,
-          semester: formData.semester || selectedSemester,
-          isActive: true,
-          createdAt: new Date(),
-          updatedAt: new Date()
-        } as TimeSlot);
-        const newList = [...timeSlots, newSlot];
-        setTimeSlots(newList);
-        onRecalculateConflicts?.(newList); // NEW
-        showAlert('success', 'Time slot created successfully');
-      }
-    } catch (error) {
-      console.error('Error saving time slot:', error);
-      throw error; // Re-throw to prevent modal from closing
-    }
-  };
-
-  // Delete handler for the modal
-  const handleDeleteFromModal = async (id: string) => {
-    await handleDeleteTimeSlot(id);
-  };
 
   // Updated handleDeleteTimeSlot with database persistence
   const handleDeleteTimeSlot = async (slotId: string) => {
@@ -573,32 +597,10 @@ const TimetableSection: React.FC<TimetableSectionProps> = ({
     }
   };
 
+  const [isGenerateModalOpen, setIsGenerateModalOpen] = useState(false);
+
   const handlePrint = () => {
-    const reportData = {
-      title: `Timetable - ${getDayName(selectedDay)}`,
-      subtitle: `Academic Year: ${selectedYear}, Semester: ${selectedSemester}`,
-      data: getSlotsForDay(selectedDay).map((slot) => {
-        const course = getCourse(slot.courseId);
-        const lecturer = getFaculty(slot.facultyId);
-        const room = getRoom(slot.roomId);
-        return {
-          time: `${slot.startTime} - ${slot.endTime}`,
-          course: `${course?.code} - ${course?.name}`,
-          yearLevel: `Year ${slot.yearLevel || '?'}`,
-          faculty: `${lecturer?.firstName} ${lecturer?.lastName}`,
-          room: room?.name,
-          type: slot.type,
-        };
-      }),
-      filters: {
-        course: selectedCourse === 'all' ? 'All Courses' : getCourse(selectedCourse)?.name,
-        faculty: selectedFaculty === 'all' ? 'All Faculty' : `${getFaculty(selectedFaculty)?.firstName} ${getFaculty(selectedFaculty)?.lastName}`,
-        room: selectedRoom === 'all' ? 'All Rooms' : getRoom(selectedRoom)?.name,
-        yearLevel: selectedYearLevel === 'all' ? 'All Year Levels' : `Year ${selectedYearLevel}`,
-      },
-    };
-    setPrintData(reportData);
-    setShowPrintModal(true);
+    setIsGenerateModalOpen(true);
   };
 
   // Function to create a joint session
@@ -695,136 +697,132 @@ const TimetableSection: React.FC<TimetableSectionProps> = ({
       animate={{ opacity: 1, y: 0 }}
       className="space-y-6"
     >
-      <div className="flex justify-between items-center">
+      {/* Header Section */}
+      <div className="flex justify-between items-center mb-8">
         <div>
-          <h2 className="text-3xl font-bold text-gray-800">Timetable</h2>
-          <p className="text-gray-600 mt-1">Manage class schedules and time slots</p>
+          <h1 className="text-4xl font-bold bg-gradient-to-r from-blue-600 to-blue-800 bg-clip-text text-transparent">
+            Timetable Management
+          </h1>
+          <p className="text-gray-600 mt-2">Plan, organize, and manage class schedules effortlessly</p>
         </div>
-        <div className="flex gap-3">
-          <button
-            onClick={handleCreateJointSession}
-            className="flex items-center gap-2 px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors disabled:opacity-50"
+        <div className="flex gap-2 flex-wrap">
+          <motion.button
+            whileHover={{ scale: 1.05 }}
+            whileTap={{ scale: 0.95 }}
+            onClick={() => openModal('unifiedSchedule', { mode: 'add', academicYear: selectedYear, semester: selectedSemester })}
+            className="flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-indigo-600 to-blue-600 text-white rounded-xl hover:shadow-lg transition-all disabled:opacity-50 font-medium"
             disabled={isLoading}
-            title="Create joint session with multiple classes sharing time, faculty and room"
-            aria-label="Create joint session"
+            title="Schedule new classes, joint sessions, or split classes with unified interface"
+            aria-label="Schedule Manager"
           >
-            <Link className="w-4 h-4" />
-            Joint Session
-          </button>
-          <button
-            onClick={handleAddTimeSlot}
-            className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-50"
-            disabled={isLoading}
-            title="Add new time slot"
-            aria-label="Add new time slot"
-          >
-            <Plus className="w-4 h-4" />
-            Add Time Slot
-          </button>
-          <button
-            onClick={() => {
-              if (selectedTimeSlot) {
-                // If a time slot is selected, use it for splitting
-                const course = courses.find(c => c.id === selectedTimeSlot.courseId);
-                openModal('classSplit', {
-                  originalTimeSlot: selectedTimeSlot,
-                  courseId: selectedTimeSlot.courseId,
-                  courseName: course?.name,
-                  facultyId: selectedTimeSlot.facultyId, 
-                  dayOfWeek: selectedTimeSlot.dayOfWeek,
-                  startTime: selectedTimeSlot.startTime,
-                  endTime: selectedTimeSlot.endTime,
-                  yearLevel: selectedTimeSlot.yearLevel,
-                  departmentId: selectedTimeSlot.departmentId,
-                  academicYear: selectedTimeSlot.academicYear,
-                  semester: selectedTimeSlot.semester,
-                  groupId: `split-${Date.now()}-${Math.random().toString(36).substr(2, 5)}`
-                });
-              } else {
-                // No time slot selected, open an empty form
-                openModal('classSplit', {
-                  groupId: `split-${Date.now()}-${Math.random().toString(36).substr(2, 5)}`,
-                  academicYear: selectedYear,
-                  semester: selectedSemester
-                });
-              }
-            }}
-            className="flex items-center gap-2 px-4 py-2 bg-rose-700 text-white rounded-lg hover:bg-amber-600 transition-colors disabled:opacity-50"
-            disabled={isLoading}
-            title="Split class into groups"
-            aria-label="Split class into groups"
-          >
-            <Layers className="w-4 h-4" />
-            Split Class
-          </button>
-          <button
+            <CalendarPlus className="w-4 h-4" />
+            Schedule Manager
+          </motion.button>
+          <motion.button
+            whileHover={{ scale: 1.05 }}
+            whileTap={{ scale: 0.95 }}
             onClick={handlePrint}
-            className="flex items-center gap-2 px-4 py-2 bg-gray-600 text-white rounded-lg hover:bg-gray-700 transition-colors disabled:opacity-50"
+            className="flex items-center gap-2 px-5 py-3 bg-gradient-to-r from-slate-600 to-slate-700 text-white rounded-xl hover:shadow-lg transition-all disabled:opacity-50 font-medium"
             disabled={isLoading}
             title="Print timetable report"
             aria-label="Print timetable report"
           >
             <Printer className="w-4 h-4" />
             Print Report
-          </button>
+          </motion.button>
         </div>
       </div>
 
-      {/* Summary Stats */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-        <div className="bg-white rounded-lg shadow p-4">
-          <div className="flex items-center justify-between">
+      {/* Summary Stats - Enhanced Cards */}
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+        <motion.div
+          whileHover={{ y: -4 }}
+          className="bg-gradient-to-br from-blue-50 to-blue-100 rounded-2xl shadow-lg p-6 border border-blue-200 hover:shadow-xl transition-all"
+        >
+          <div className="flex items-start justify-between mb-4">
             <div>
-              <p className="text-sm text-gray-600">Total Slots</p>
-              <p className="text-2xl font-bold text-gray-800">{totalSlots}</p>
-              <p className="text-sm text-gray-500">This semester</p>
+              <p className="text-sm font-semibold text-blue-700 uppercase tracking-wide">Total Classes</p>
+              <p className="text-4xl font-bold text-blue-900 mt-2">{totalSlots}</p>
+              <p className="text-sm text-blue-600 mt-2">This semester</p>
             </div>
-            <Calendar className="w-8 h-8 text-blue-500" />
+            <div className="bg-blue-600 p-3 rounded-xl">
+              <Calendar className="w-6 h-6 text-white" />
+            </div>
           </div>
-        </div>
-        <div className="bg-white rounded-lg shadow p-4">
-          <div className="flex items-center justify-between">
+          <div className="w-full bg-blue-200 rounded-full h-2">
+            <div className="bg-blue-600 h-2 rounded-full" style={{width: '75%'}}></div>
+          </div>
+        </motion.div>
+
+        <motion.div
+          whileHover={{ y: -4 }}
+          className="bg-gradient-to-br from-red-50 to-red-100 rounded-2xl shadow-lg p-6 border border-red-200 hover:shadow-xl transition-all"
+        >
+          <div className="flex items-start justify-between mb-4">
             <div>
-              <p className="text-sm text-gray-600">Active Conflicts</p>
-              <p className="text-2xl font-bold text-red-600">{unresolvedConflicts}</p>
-              <p className="text-sm text-gray-500">Need resolution</p>
+              <p className="text-sm font-semibold text-red-700 uppercase tracking-wide">Active Conflicts</p>
+              <p className="text-4xl font-bold text-red-900 mt-2">{unresolvedConflicts}</p>
+              <p className="text-sm text-red-600 mt-2">Need attention</p>
             </div>
-            <AlertCircle className="w-8 h-8 text-red-500" />
+            <div className="bg-red-600 p-3 rounded-xl">
+              <AlertCircle className="w-6 h-6 text-white" />
+            </div>
           </div>
-        </div>
-        <div className="bg-white rounded-lg shadow p-4">
-          <div className="flex items-center justify-between">
+          <div className="w-full bg-red-200 rounded-full h-2">
+            <div className="bg-red-600 h-2 rounded-full" style={{width: `${Math.min(unresolvedConflicts * 10, 100)}%`}}></div>
+          </div>
+        </motion.div>
+
+        <motion.div
+          whileHover={{ y: -4 }}
+          className="bg-gradient-to-br from-green-50 to-green-100 rounded-2xl shadow-lg p-6 border border-green-200 hover:shadow-xl transition-all"
+        >
+          <div className="flex items-start justify-between mb-4">
             <div>
-              <p className="text-sm text-gray-600">Room Utilization</p>
-              <p className="text-2xl font-bold text-gray-800">{roomUtilization}%</p>
-              <p className="text-sm text-gray-500">Rooms in use</p>
+              <p className="text-sm font-semibold text-green-700 uppercase tracking-wide">Room Utilization</p>
+              <p className="text-4xl font-bold text-green-900 mt-2">{roomUtilization}%</p>
+              <p className="text-sm text-green-600 mt-2">Rooms in use</p>
             </div>
-            <Building2 className="w-8 h-8 text-green-500" />
+            <div className="bg-green-600 p-3 rounded-xl">
+              <Building2 className="w-6 h-6 text-white" />
+            </div>
           </div>
-        </div>
-        <div className="bg-white rounded-lg shadow p-4">
-          <div className="flex items-center justify-between">
+          <div className="w-full bg-green-200 rounded-full h-2">
+            <div className="bg-green-600 h-2 rounded-full" style={{width: `${roomUtilization}%`}}></div>
+          </div>
+        </motion.div>
+
+        <motion.div
+          whileHover={{ y: -4 }}
+          className="bg-gradient-to-br from-purple-50 to-purple-100 rounded-2xl shadow-lg p-6 border border-purple-200 hover:shadow-xl transition-all"
+        >
+          <div className="flex items-start justify-between mb-4">
             <div>
-              <p className="text-sm text-gray-600">Active Faculty</p>
-              <p className="text-2xl font-bold text-gray-800">{facultyWithClasses}</p>
-              <p className="text-sm text-gray-500">Have classes</p>
+              <p className="text-sm font-semibold text-purple-700 uppercase tracking-wide">Active Faculty</p>
+              <p className="text-4xl font-bold text-purple-900 mt-2">{facultyWithClasses}</p>
+              <p className="text-sm text-purple-600 mt-2">Teaching classes</p>
             </div>
-            <Users className="w-8 h-8 text-purple-500" />
+            <div className="bg-purple-600 p-3 rounded-xl">
+              <Users className="w-6 h-6 text-white" />
+            </div>
           </div>
-        </div>
+          <div className="w-full bg-purple-200 rounded-full h-2">
+            <div className="bg-purple-600 h-2 rounded-full" style={{width: '60%'}}></div>
+          </div>
+        </motion.div>
       </div>
 
-      {/* Filters Section */}
-      <div className="bg-white p-4 rounded-xl shadow-lg border border-gray-100">
-        <div className="space-y-4">
-          {/* Academic Filters */}
-          <div className="flex flex-col md:flex-row gap-4">
+      {/* Filters & Controls Section - Enhanced */}
+      <div className="bg-gradient-to-r from-slate-50 to-slate-100 p-6 rounded-2xl shadow-md border border-slate-200">
+        <div className="space-y-5">
+          {/* Academic Filters Row */}
+          <div className="flex flex-col md:flex-row gap-4 items-center">
             <div className="flex items-center gap-3 flex-1">
-              <span className="text-sm font-medium text-gray-700">Academic Period:</span>
+              <span className="text-sm font-semibold text-slate-700 whitespace-nowrap">Academic Period:</span>
               <select
                 value={selectedYear}
                 onChange={(e) => setSelectedYear(e.target.value)}
-                className="px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="px-4 py-2.5 bg-white/30 backdrop-blur-sm border border-white/40 rounded-xl text-gray-900 font-semibold transition-all duration-200 hover:bg-white/40 hover:border-white/50 focus:bg-white/50 focus:border-blue-400/60 focus:ring-2 focus:ring-blue-500/60 shadow-lg hover:shadow-xl"
                 aria-label="Select academic year"
               >
                 <option value="2024">2024</option>
@@ -834,48 +832,63 @@ const TimetableSection: React.FC<TimetableSectionProps> = ({
               <select
                 value={selectedSemester}
                 onChange={(e) => setSelectedSemester(Number(e.target.value))}
-                className="px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="px-4 py-2.5 bg-white/30 backdrop-blur-sm border border-white/40 rounded-xl text-gray-900 font-semibold transition-all duration-200 hover:bg-white/40 hover:border-white/50 focus:bg-white/50 focus:border-blue-400/60 focus:ring-2 focus:ring-blue-500/60 shadow-lg hover:shadow-xl"
                 aria-label="Select semester"
               >
                 <option value={1}>Semester 1</option>
                 <option value={2}>Semester 2</option>
               </select>
             </div>
+
+            {/* Attendance Date */}
+            <div className="flex items-center gap-3">
+              <span className="text-sm font-semibold text-slate-700 whitespace-nowrap">Attendance:</span>
+              <input
+                type="date"
+                value={attendanceDate}
+                onChange={(e) => setAttendanceDate(e.target.value)}
+                className="px-4 py-2.5 bg-white/30 backdrop-blur-sm border border-white/40 rounded-xl text-gray-900 font-semibold transition-all duration-200 hover:bg-white/40 hover:border-white/50 focus:bg-white/50 focus:border-blue-400/60 focus:ring-2 focus:ring-blue-500/60 shadow-lg hover:shadow-xl"
+                aria-label="Select attendance date"
+              />
+            </div>
           </div>
 
-          {/* Resource Filters */}
-          <div className="flex flex-col md:flex-row gap-4">
-            <div className="flex items-center gap-3 flex-1">
-              <span className="text-sm font-medium text-gray-700">Filters:</span>
+          {/* Resource Filters Row */}
+          <div className="flex flex-col lg:flex-row gap-4">
+            <div className="flex items-center gap-2 flex-1 flex-wrap">
+              <span className="text-sm font-semibold text-slate-700">Filter by:</span>
+              
               <select
                 value={selectedYearLevel}
                 onChange={(e) => setSelectedYearLevel(e.target.value)}
-                className="px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="px-3 py-2 bg-white/30 backdrop-blur-sm border border-white/40 rounded-lg text-sm text-gray-900 font-semibold transition-all duration-200 hover:bg-white/40 hover:border-white/50 focus:bg-white/50 focus:border-blue-400/60 focus:ring-2 focus:ring-blue-500/60 shadow-lg hover:shadow-xl"
                 aria-label="Select year level filter"
               >
-                <option value="all">All Year Levels</option>
+                <option value="all">All Years</option>
                 <option value="1">Year 1</option>
                 <option value="2">Year 2</option>
                 <option value="3">Year 3</option>
                 <option value="4">Year 4</option>
               </select>
+
               <select
                 value={selectedCourse}
                 onChange={(e) => setSelectedCourse(e.target.value)}
-                className="px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="px-3 py-2 bg-white/30 backdrop-blur-sm border border-white/40 rounded-lg text-sm text-gray-900 font-semibold transition-all duration-200 hover:bg-white/40 hover:border-white/50 focus:bg-white/50 focus:border-blue-400/60 focus:ring-2 focus:ring-blue-500/60 shadow-lg hover:shadow-xl"
                 aria-label="Select course filter"
               >
                 <option value="all">All Courses</option>
                 {courses.map((course) => (
                   <option key={course.id} value={course.id}>
-                    {course.code} - {course.name}
+                    {course.code}
                   </option>
                 ))}
               </select>
+
               <select
                 value={selectedFaculty}
                 onChange={(e) => setSelectedFaculty(e.target.value)}
-                className="px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="px-3 py-2 bg-white/30 backdrop-blur-sm border border-white/40 rounded-lg text-sm text-gray-900 font-semibold transition-all duration-200 hover:bg-white/40 hover:border-white/50 focus:bg-white/50 focus:border-blue-400/60 focus:ring-2 focus:ring-blue-500/60 shadow-lg hover:shadow-xl"
                 aria-label="Select faculty filter"
               >
                 <option value="all">All Faculty</option>
@@ -885,10 +898,11 @@ const TimetableSection: React.FC<TimetableSectionProps> = ({
                   </option>
                 ))}
               </select>
+
               <select
                 value={selectedRoom}
                 onChange={(e) => setSelectedRoom(e.target.value)}
-                className="px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="px-3 py-2 bg-white/30 backdrop-blur-sm border border-white/40 rounded-lg text-sm text-gray-900 font-semibold transition-all duration-200 hover:bg-white/40 hover:border-white/50 focus:bg-white/50 focus:border-blue-400/60 focus:ring-2 focus:ring-blue-500/60 shadow-lg hover:shadow-xl"
                 aria-label="Select room filter"
               >
                 <option value="all">All Rooms</option>
@@ -898,38 +912,29 @@ const TimetableSection: React.FC<TimetableSectionProps> = ({
                   </option>
                 ))}
               </select>
-              <button
+
+              <motion.button
+                whileHover={{ scale: 1.05 }}
+                whileTap={{ scale: 0.95 }}
                 onClick={() => {
                   setSelectedCourse('all');
                   setSelectedFaculty('all');
                   setSelectedRoom('all');
                   setSelectedYearLevel('all');
                 }}
-                className="text-sm text-gray-500 hover:text-gray-700 px-4 py-2"
+                className="text-sm font-medium text-blue-600 hover:text-blue-700 px-4 py-2 hover:bg-blue-50 rounded-lg transition-colors"
                 aria-label="Reset filters"
               >
-                Reset filters
-              </button>
+                ↻ Reset
+              </motion.button>
             </div>
-          </div>
-
-          {/* Date picker for attendance */}
-          <div className="flex items-center gap-3">
-            <span className="text-sm font-medium text-gray-700">Attendance Date:</span>
-            <input
-              type="date"
-              value={attendanceDate}
-              onChange={(e) => setAttendanceDate(e.target.value)}
-              className="px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-              aria-label="Select attendance date"
-            />
           </div>
         </div>
       </div>
 
-      {/* Day Tabs */}
-      <div className="bg-white rounded-xl shadow-lg overflow-hidden">
-        <div className="flex border-b" role="tablist">
+      {/* Day Tabs - Enhanced */}
+      <div className="bg-white/40 backdrop-blur-lg rounded-2xl shadow-lg overflow-hidden border border-white/30">
+        <div className="flex border-b border-gray-200 bg-gradient-to-r from-gray-50 to-white" role="tablist">
           {[1, 2, 3, 4, 5, 6, 7].map((day, index) => (
             <motion.button
               key={day}
@@ -937,65 +942,76 @@ const TimetableSection: React.FC<TimetableSectionProps> = ({
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: index * 0.05 }}
               onClick={() => setSelectedDay(day)}
-              className={`flex-1 px-4 py-3 font-medium transition-colors relative ${
+              whileHover={{ backgroundColor: 'rgba(59, 130, 246, 0.05)' }}
+              className={`flex-1 px-6 py-4 font-semibold transition-all relative group ${
                 selectedDay === day
-                  ? 'bg-blue-50 text-blue-600 border-b-2 border-blue-600'
-                  : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50'
+                  ? 'bg-gradient-to-b from-blue-50 to-blue-100 text-blue-700 border-b-3 border-blue-600 shadow-sm'
+                  : 'text-slate-600 hover:text-blue-600'
               }`}
               role="tab"
               aria-selected={selectedDay === day}
               aria-label={`View timetable for ${getDayName(day)}`}
             >
-              {getDayName(day)}
-              {getSlotsForDay(day).length > 0 && (
-                <span className={`ml-1 text-xs rounded-full px-2 py-0.5 ${
-                  selectedDay === day ? 'bg-blue-100' : 'bg-gray-200'
-                }`}>
-                  {getSlotsForDay(day).length}
-                </span>
-              )}
+              <div className="flex items-center justify-center gap-2">
+                <span>{getDayName(day)}</span>
+                {getSlotsForDay(day).length > 0 && (
+                  <motion.span
+                    initial={{ scale: 0 }}
+                    animate={{ scale: 1 }}
+                    className={`text-xs font-bold rounded-full px-2.5 py-1 ${
+                      selectedDay === day 
+                        ? 'bg-blue-200 text-blue-700' 
+                        : 'bg-gray-200 text-gray-700'
+                    }`}
+                  >
+                    {getSlotsForDay(day).length}
+                  </motion.span>
+                )}
+              </div>
             </motion.button>
           ))}
         </div>
 
-        {/* Timetable Table */}
+        {/* Timetable Table - Enhanced */}
         <div className="overflow-x-auto">
           <table className="min-w-full divide-y divide-gray-200">
-            <thead className="bg-gray-50">
+            <thead className="bg-gradient-to-r from-slate-800 via-slate-700 to-slate-800">
               <tr>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Time
+                <th className="px-6 py-4 text-left text-xs font-bold text-white uppercase tracking-widest">
+                  ⏰ Time
                 </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Course
+                <th className="px-6 py-4 text-left text-xs font-bold text-white uppercase tracking-widest">
+                  📚 Course
                 </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Year Level
+                <th className="px-6 py-4 text-left text-xs font-bold text-white uppercase tracking-widest">
+                  📖 Year
                 </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Faculty
+                <th className="px-6 py-4 text-left text-xs font-bold text-white uppercase tracking-widest">
+                  👨‍🏫 Faculty
                 </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Room
+                <th className="px-6 py-4 text-left text-xs font-bold text-white uppercase tracking-widest">
+                  🏛️ Room
                 </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Type
+                <th className="px-6 py-4 text-left text-xs font-bold text-white uppercase tracking-widest">
+                  🎯 Type
                 </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Attendance
+                <th className="px-6 py-4 text-left text-xs font-bold text-white uppercase tracking-widest">
+                  ✓ Attendance
                 </th>
-                <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Actions
+                <th className="px-6 py-4 text-right text-xs font-bold text-white uppercase tracking-widest">
+                  ⚙️ Actions
                 </th>
               </tr>
             </thead>
-            <tbody className="bg-white divide-y divide-gray-200">
+            <tbody className="bg-white/20 backdrop-blur-sm divide-y divide-gray-200">
               {getSlotsForDay(selectedDay).length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="px-6 py-12 text-center text-gray-500">
-                    <Calendar className="w-12 h-12 text-gray-300 mx-auto mb-3" />
-                    <p className="text-lg font-medium">No classes scheduled</p>
-                    <p className="text-sm mt-1">Add time slots for {getDayName(selectedDay)}</p>
+                  <td colSpan={8} className="px-6 py-16 text-center">
+                    <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}>
+                      <Calendar className="w-16 h-16 text-gray-300 mx-auto mb-4" />
+                      <p className="text-xl font-semibold text-gray-700">No classes scheduled</p>
+                      <p className="text-gray-500 mt-2">Add time slots for {getDayName(selectedDay)}</p>
+                    </motion.div>
                   </td>
                 </tr>
               ) : (
@@ -1022,70 +1038,72 @@ const TimetableSection: React.FC<TimetableSectionProps> = ({
                       initial={{ opacity: 0, x: -20 }}
                       animate={{ opacity: 1, x: 0 }}
                       transition={{ delay: index * 0.05 }}
-                      className={`${conflict ? 'bg-red-50' : 'hover:bg-gray-50'} 
-                                  ${isJointSession ? 'border-l-4 border-purple-400' : ''} 
-                                  ${isSplitClass ? 'border-l-4 border-green-400' : ''}`}
+                      whileHover={{ backgroundColor: 'rgba(59, 130, 246, 0.02)' }}
+                      className={`transition-all border-l-4 ${
+                        conflict 
+                          ? 'border-l-red-500 bg-red-100/60 hover:bg-red-100/80' 
+                          : isJointSession 
+                            ? 'border-l-purple-500 hover:bg-purple-100/40' 
+                            : isSplitClass 
+                              ? 'border-l-blue-500 hover:bg-blue-100/40' 
+                              : 'border-l-transparent hover:bg-blue-50/40'
+                      }`}
                     >
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                      <td className="px-6 py-4 whitespace-nowrap">
                         <div className="flex items-center gap-2">
-                          <Clock className="w-4 h-4 text-gray-400" />
-                          <span className="font-medium">{slot.startTime} - {slot.endTime}</span>
+                          <Clock className="w-4 h-4 text-blue-500" />
+                          <span className="font-bold text-slate-900">{slot.startTime} - {slot.endTime}</span>
                           {conflictTypes.hasStudentGroupConflict && (
-                            <span title="Student group conflict" aria-label="Student group conflict">
+                            <motion.span title="Student group conflict" aria-label="Student group conflict" animate={{ rotate: [0, -10, 10, 0] }} transition={{ repeat: Infinity, duration: 2 }}>
                               <AlertCircle className="w-4 h-4 text-amber-600" />
-                            </span>
+                            </motion.span>
                           )}
                         </div>
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                      <td className="px-6 py-4 whitespace-nowrap">
                         <div>
-                          <div className="flex items-center gap-1">
-                            <span className="text-sm font-medium text-gray-900">
+                          <div className="flex items-center gap-2 mb-1">
+                            <span className="font-bold text-slate-900 text-sm">
                               {displayInfo.course?.code || 'N/A'}
                             </span>
                             {isJointSession && (
-                              <span className="bg-purple-100 text-purple-800 text-xs px-2 py-0.5 rounded-full">
-                                Joint
-                              </span>
+                              <motion.span initial={{ scale: 0 }} animate={{ scale: 1 }} className="bg-gradient-to-r from-purple-100 to-purple-200 text-purple-800 text-xs px-2 py-1 rounded-full font-semibold">
+                                🔗 Joint
+                              </motion.span>
                             )}
                             {isSplitClass && (
-                              <span className="bg-green-100 text-green-800 text-xs px-2 py-0.5 rounded-full">
-                                {slot.groupName || 'Split'}
-                              </span>
+                              <motion.span initial={{ scale: 0 }} animate={{ scale: 1 }} className="bg-gradient-to-r from-blue-100 to-blue-200 text-blue-800 text-xs px-2 py-1 rounded-full font-semibold">
+                                📊 {slot.groupName || 'Split'}
+                              </motion.span>
                             )}
                           </div>
-                          <div className="text-sm text-gray-500">
+                          <div className="text-sm text-gray-600 line-clamp-1">
                             {displayInfo.course?.name || 'Unknown Course'}
-                            {isJointSession && hasMultipleRelatedSessions && (
-                              <span className="text-xs text-purple-600 ml-1">
-                                (+{relatedSessions.length-1} more)
-                              </span>
-                            )}
                           </div>
                         </div>
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-800">
+                      <td className="px-6 py-4 whitespace-nowrap">
+                        <span className="inline-flex items-center px-3 py-1 rounded-lg text-xs font-bold bg-blue-100 text-blue-700 border border-blue-200">
                           Year {slot.yearLevel || '?'}
                         </span>
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                      <td className="px-6 py-4 whitespace-nowrap">
                         <div className="flex items-center gap-2">
-                          <span>{displayInfo.lecturer ? `${displayInfo.lecturer.firstName} ${displayInfo.lecturer.lastName}` : 'No Faculty'}</span>
+                          <span className="text-sm font-medium text-slate-900">{displayInfo.lecturer ? `${displayInfo.lecturer.firstName} ${displayInfo.lecturer.lastName}` : '—'}</span>
                           {conflictTypes.hasFacultyConflict && (
-                            <span title="Faculty conflict" aria-label="Faculty conflict">
+                            <motion.span title="Faculty conflict" aria-label="Faculty conflict" animate={{ rotate: [0, -10, 10, 0] }} transition={{ repeat: Infinity, duration: 2 }}>
                               <AlertCircle className="w-4 h-4 text-red-600" />
-                            </span>
+                            </motion.span>
                           )}
                         </div>
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                      <td className="px-6 py-4 whitespace-nowrap">
                         <div className="flex items-center gap-2">
-                          <span>{displayInfo.room?.name || 'No Room'}</span>
+                          <span className="text-sm font-medium text-slate-900">{displayInfo.room?.name || '—'}</span>
                           {conflictTypes.hasRoomConflict && (
-                            <span title="Room conflict" aria-label="Room conflict">
+                            <motion.span title="Room conflict" aria-label="Room conflict" animate={{ rotate: [0, -10, 10, 0] }} transition={{ repeat: Infinity, duration: 2 }}>
                               <AlertCircle className="w-4 h-4 text-purple-600" />
-                            </span>
+                            </motion.span>
                           )}
                         </div>
                       </td>
@@ -1185,6 +1203,15 @@ const TimetableSection: React.FC<TimetableSectionProps> = ({
         </div>
       </div>
 
+      {/* PNG Unitech Schedule Validation Status */}
+      <ScheduleValidationStatus
+        timeSlots={timeSlots}
+        courses={courses}
+        programs={[]}
+        selectedYear={selectedYear}
+        selectedSemester={selectedSemester}
+      />
+
       {/* Conflicts Summary */}
       {conflicts.length > 0 && conflicts.filter((c) => !c.resolved).length > 0 && (
         <motion.div
@@ -1224,7 +1251,7 @@ const TimetableSection: React.FC<TimetableSectionProps> = ({
                   }
                   
                   return (
-                    <div key={conflict.id} className="bg-white rounded-lg p-3 border border-amber-100">
+                    <div key={conflict.id} className="bg-white/60 backdrop-blur-sm rounded-lg p-3 border border-amber-200/50">
                       <div className="flex items-start gap-3">
                         <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
                           conflict.type === 'faculty'
@@ -1282,28 +1309,6 @@ const TimetableSection: React.FC<TimetableSectionProps> = ({
         <PrintReport data={printData} onClose={() => setShowPrintModal(false)} />
       )}
 
-      {/* Time Slot Modal */}
-      {isModalOpen && (
-        <TimeSlotModal
-          isOpen={isModalOpen}
-          onClose={() => {
-            setIsModalOpen(false);
-            setModalData(null);
-          }}
-          onSave={handleSaveTimeSlot}
-          onDelete={handleDeleteFromModal}
-          data={modalData}
-          courses={courses}
-          faculty={faculty}
-          rooms={rooms}
-          existingSlots={timeSlots}
-          departments={departments}
-          selectedYear={selectedYear}
-          selectedSemester={selectedSemester}
-          selectedDay={selectedDay}
-        />
-      )}
-
       {/* Attendance Modal */}
       {showAttendanceModal && selectedAttendanceSlot && (
         <AttendanceModal
@@ -1337,6 +1342,30 @@ const TimetableSection: React.FC<TimetableSectionProps> = ({
           }}
         />
       )}
+
+      {/* Generate Timetable Modal */}
+      <GenerateTimetableModal
+        isOpen={isGenerateModalOpen}
+        onClose={() => setIsGenerateModalOpen(false)}
+        onGenerate={async (config: ReportConfig) => {
+          await generateTimetableReport(config, {
+            timeSlots,
+            courses,
+            faculty,
+            rooms,
+            departments,
+            programs
+          });
+        }}
+        departments={departments}
+        programs={programs}
+        courses={courses}
+        faculty={faculty}
+        rooms={rooms}
+        timeSlots={timeSlots}
+        selectedYear={selectedYear}
+        selectedSemester={selectedSemester}
+      />
     </motion.div>
   );
 };

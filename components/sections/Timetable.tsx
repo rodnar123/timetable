@@ -34,6 +34,8 @@ import { processQRAttendance, generateAttendanceQRCode } from '@/utils/qrAttenda
 import Alert from '@/components/Alert';
 import Sidebar from '@/components/Sidebar';
 import Header from '@/components/Header';
+import ConflictNotificationCenter, { ConflictNotification } from '@/components/ConflictNotificationCenter';
+import ProgramScheduleValidator from '@/components/ProgramScheduleValidator';
 
 // Import section components
 import Dashboard from '@/components/sections/Dashboard';
@@ -93,6 +95,9 @@ export default function TimetablePage() {
 
   // Toast/Alert State
   const [alert, setAlert] = useState<AlertState>({ show: false, type: 'success', message: '' });
+
+  // Conflict Notification State
+  const [conflictNotifications, setConflictNotifications] = useState<ConflictNotification[]>([]);
 
   // Current user (mock - replace with actual auth)
   const [currentUser] = useState({ id: 'faculty-1', role: 'faculty' as 'faculty' | 'admin' });
@@ -160,6 +165,28 @@ export default function TimetablePage() {
     setTimeout(() => setAlert({ show: false, type, message: '' }), 3000);
   };
 
+  // Conflict Notification Helper
+  const addConflictNotification = (
+    title: string,
+    message: string,
+    type: 'error' | 'warning' | 'info' = 'warning',
+    details?: string,
+    metadata?: Record<string, any>
+  ) => {
+    const notification: ConflictNotification = {
+      id: `${Date.now()}-${Math.random()}`,
+      type,
+      title,
+      message,
+      details,
+      timestamp: new Date(),
+      read: false,
+      metadata
+    };
+    
+    setConflictNotifications(prev => [notification, ...prev].slice(0, 20)); // Keep last 20
+  };
+
   // Modal Handlers
  // Replace the openModal function in your parent component with this:
 
@@ -221,6 +248,25 @@ const openModal = (type: ModalType | 'deletetimeslot', item?: any) => {
   } else if (type === 'course' && item) {
     setEditingItem(item);
     // ...existing code...
+  } else if (type === 'unifiedSchedule') {
+    // Handle unified schedule - check if we're editing or creating
+    if (item && item.id) {
+      // Editing existing item
+      setEditingItem(item);
+      setFormData({
+        ...item,
+        mode: item.mode || 'add'
+      });
+    } else {
+      // Creating new - ensure editingItem is null
+      setEditingItem(null);
+      setFormData({
+        mode: item?.mode || 'add',
+        academicYear: item?.academicYear || selectedYear,
+        semester: item?.semester || selectedSemester,
+        ...item
+      });
+    }
   } else {
     setEditingItem(item || null);
     setFormData(item || {});
@@ -375,6 +421,25 @@ const handleCreate = async () => {
           updatedAt: new Date()
         });
         setTimeSlots([...timeSlots, result]);
+        
+        // Add notification for successful creation
+        const faculty_member = faculty.find(f => f.id === formData.facultyId);
+        const course_info = courses.find(c => c.id === formData.courseId);
+        const room_info = rooms.find(r => r.id === formData.roomId);
+        
+        addConflictNotification(
+          '✅ Time Slot Created',
+          `New ${formData.type} session scheduled successfully`,
+          'info',
+          `${course_info?.name || 'Course'} - ${formData.type} (${formData.startTime}-${formData.endTime})`,
+          {
+            courseName: course_info?.name,
+            facultyName: faculty_member ? `${faculty_member.firstName} ${faculty_member.lastName}` : 'Faculty',
+            roomName: room_info?.name,
+            time: `${formData.startTime}-${formData.endTime}`
+          }
+        );
+        
         await checkConflicts();
         break;
         
@@ -523,6 +588,125 @@ const handleCreate = async () => {
         await checkConflicts();
         showAlert('success', 'Class split into groups successfully');
         break;
+      
+      case 'unifiedSchedule':
+        // Handle unified schedule based on mode
+        const scheduleMode = formData.mode as 'add' | 'joint' | 'split';
+        
+        switch (scheduleMode) {
+          case 'add':
+            // Standard time slot creation
+            if (!formData.courseId || !formData.facultyId || !formData.roomId) {
+              showAlert('error', 'Please complete all required fields');
+              return;
+            }
+            
+            result = await db.create<TimeSlot>('timeSlots', {
+              ...formData,
+              dayOfWeek: formData.dayOfWeek ? parseInt(formData.dayOfWeek.toString()) : 1,
+              yearLevel: formData.yearLevel ? parseInt(formData.yearLevel.toString()) : 1,
+              academicYear: formData.academicYear || selectedYear,
+              semester: formData.semester || selectedSemester,
+              isActive: true
+            });
+            setTimeSlots([...timeSlots, result]);
+            await checkConflicts();
+            showAlert('success', 'Time slot created successfully');
+            break;
+            
+          case 'joint':
+            // Joint session creation
+            if (!formData.programGroups || formData.programGroups.length === 0) {
+              showAlert('error', 'Please add at least one program/year group');
+              return;
+            }
+            
+            if (!formData.courseId || !formData.facultyId || !formData.roomId) {
+              showAlert('error', 'Please complete all required fields');
+              return;
+            }
+            
+            const jointSlots = [];
+            const groupId = formData.groupId || `joint-${Date.now()}`;
+            
+            for (const programGroup of formData.programGroups) {
+              const newSlot = await db.create<TimeSlot>('timeSlots', {
+                courseId: formData.courseId,
+                facultyId: formData.facultyId,
+                roomId: formData.roomId,
+                departmentId: programGroup.departmentId || departments[0].id,
+                dayOfWeek: parseInt(formData.dayOfWeek.toString()) || 1,
+                startTime: formData.startTime,
+                endTime: formData.endTime,
+                type: formData.type || LessonType.Lecture,
+                yearLevel: programGroup.yearLevel || 1,
+                groupId: groupId,
+                groupType: GroupType.Joint,
+                academicYear: formData.academicYear || selectedYear,
+                semester: parseInt(formData.semester?.toString()) || selectedSemester,
+                isActive: true
+              });
+              jointSlots.push(newSlot);
+            }
+            
+            setTimeSlots([...timeSlots, ...jointSlots]);
+            await checkConflicts();
+            showAlert('success', 'Joint session created successfully');
+            break;
+            
+          case 'split':
+            // Split class creation
+            if (!formData.groups || formData.groups.length < 2) {
+              showAlert('error', 'Split class needs at least 2 groups');
+              return;
+            }
+            
+            if (!formData.courseId) {
+              showAlert('error', 'Please select a course');
+              return;
+            }
+            
+            const splitSlots = [];
+            const splitGroupId = formData.groupId || `split-${Date.now()}`;
+            
+            for (const group of formData.groups) {
+              if (!group.roomId) {
+                showAlert('error', `Group ${group.name} is missing a room assignment`);
+                continue;
+              }
+              
+              const newSlot = await db.create<TimeSlot>('timeSlots', {
+                courseId: formData.courseId,
+                facultyId: group.facultyId || formData.facultyId,
+                roomId: group.roomId,
+                departmentId: formData.departmentId || departments[0].id,
+                dayOfWeek: parseInt(group.dayOfWeek?.toString() || formData.dayOfWeek?.toString() || '1'),
+                startTime: group.startTime || formData.startTime,
+                endTime: group.endTime || formData.endTime,
+                type: formData.type || LessonType.Tutorial,
+                yearLevel: parseInt(formData.yearLevel?.toString() || '1'),
+                groupId: splitGroupId,
+                groupType: GroupType.Split,
+                groupName: group.name,
+                maxStudents: parseInt(group.maxStudents?.toString() || '30'),
+                academicYear: formData.academicYear || selectedYear,
+                semester: parseInt(formData.semester?.toString()) || selectedSemester,
+                isActive: true
+              });
+              splitSlots.push(newSlot);
+            }
+            
+            if (splitSlots.length > 0) {
+              setTimeSlots([...timeSlots, ...splitSlots]);
+              await checkConflicts();
+              showAlert('success', `Class split into ${splitSlots.length} groups successfully`);
+            } else {
+              showAlert('error', 'No groups were created');
+              return;
+            }
+            break;
+        }
+        break;
         
       }
 
@@ -536,7 +720,22 @@ const handleCreate = async () => {
   
   // Update the handleUpdate function to handle joint sessions and class splits
   const handleUpdate = async () => {
-    if (!db || !editingItem) return;
+    if (!db) {
+      showAlert('error', 'Database not initialized');
+      return;
+    }
+    
+    if (!editingItem) {
+      console.error('Missing required data for update:', formData);
+      showAlert('error', 'No item selected for update. Please close and try again.');
+      return;
+    }
+    
+    if (!formData || Object.keys(formData).length === 0) {
+      console.error('Missing required data for update:', formData);
+      showAlert('error', 'Form data is missing. Please fill in all required fields.');
+      return;
+    }
 
     try {
       let result;
@@ -903,6 +1102,150 @@ const handleCreate = async () => {
             console.error('Failed to update split class:', error);
             showAlert('error', `Failed to update split class: ${error instanceof Error ? error.message : 'Unknown error'}`);
             return; // Don't close modal on error
+          }
+          break;
+          
+        case 'unifiedSchedule':
+          // Handle unified schedule updates based on mode
+          const updateMode = formData.mode as 'add' | 'joint' | 'split';
+          
+          switch (updateMode) {
+            case 'add':
+              // Standard time slot update
+              if (!editingItem) {
+                showAlert('error', 'No item selected for update');
+                return;
+              }
+              
+              result = await db.update<TimeSlot>('timeSlots', editingItem.id, {
+                ...formData,
+                dayOfWeek: formData.dayOfWeek ? parseInt(formData.dayOfWeek.toString()) : 1,
+                yearLevel: formData.yearLevel ? parseInt(formData.yearLevel.toString()) : 1,
+                academicYear: formData.academicYear || selectedYear,
+                semester: formData.semester || selectedSemester,
+                updatedAt: new Date()
+              });
+              setTimeSlots(timeSlots.map(t => t.id === editingItem.id ? result! : t));
+              await checkConflicts();
+              showAlert('success', 'Time slot updated successfully');
+              break;
+              
+            case 'joint':
+              // Joint session update - similar to existing jointSession case
+              if (!formData.groupId) {
+                showAlert('error', 'Missing groupId for joint session update');
+                return;
+              }
+              
+              if (!formData.programGroups || formData.programGroups.length === 0) {
+                showAlert('error', 'Please add at least one program/year group');
+                return;
+              }
+              
+              if (!formData.courseId || !formData.facultyId || !formData.roomId) {
+                showAlert('error', 'Please complete all required fields');
+                return;
+              }
+              
+              const existingJoint = timeSlots.filter(slot => slot.groupId === formData.groupId);
+              
+              // Delete old slots
+              for (const slot of existingJoint) {
+                await db.delete('timeSlots', slot.id);
+              }
+              
+              // Create new slots
+              const updatedJoint: TimeSlot[] = [];
+              for (const programGroup of formData.programGroups) {
+                const newSlot = await db.create<TimeSlot>('timeSlots', {
+                  courseId: formData.courseId,
+                  facultyId: formData.facultyId,
+                  roomId: formData.roomId,
+                  departmentId: programGroup.departmentId || departments[0].id,
+                  dayOfWeek: parseInt(formData.dayOfWeek.toString()) || 1,
+                  startTime: formData.startTime,
+                  endTime: formData.endTime,
+                  type: formData.type || LessonType.Lecture,
+                  yearLevel: programGroup.yearLevel || 1,
+                  groupId: formData.groupId,
+                  groupType: GroupType.Joint,
+                  academicYear: formData.academicYear || selectedYear,
+                  semester: parseInt(formData.semester?.toString()) || selectedSemester,
+                  isActive: true
+                });
+                updatedJoint.push(newSlot);
+              }
+              
+              setTimeSlots(prev => {
+                const filtered = prev.filter(slot => slot.groupId !== formData.groupId);
+                return [...filtered, ...updatedJoint];
+              });
+              
+              await checkConflicts();
+              showAlert('success', 'Joint session updated successfully');
+              break;
+              
+            case 'split':
+              // Split class update - similar to existing classSplit case
+              if (!formData.groupId) {
+                showAlert('error', 'Missing groupId for split class update');
+                return;
+              }
+              
+              if (!formData.groups || formData.groups.length < 2) {
+                showAlert('error', 'Split class needs at least 2 groups');
+                return;
+              }
+              
+              const existingSplit = timeSlots.filter(slot => slot.groupId === formData.groupId);
+              
+              // Delete old slots
+              for (const slot of existingSplit) {
+                await db.delete('timeSlots', slot.id);
+              }
+              
+              // Create new slots
+              const updatedSplit: TimeSlot[] = [];
+              for (const group of formData.groups) {
+                if (!group.roomId) {
+                  showAlert('error', `Group ${group.name} is missing a room assignment`);
+                  continue;
+                }
+                
+                const newSlot = await db.create<TimeSlot>('timeSlots', {
+                  courseId: formData.courseId,
+                  facultyId: group.facultyId || formData.facultyId,
+                  roomId: group.roomId,
+                  departmentId: formData.departmentId || departments[0].id,
+                  dayOfWeek: parseInt(group.dayOfWeek?.toString() || formData.dayOfWeek?.toString() || '1'),
+                  startTime: group.startTime || formData.startTime,
+                  endTime: group.endTime || formData.endTime,
+                  type: formData.type || LessonType.Tutorial,
+                  yearLevel: parseInt(formData.yearLevel?.toString() || '1'),
+                  groupId: formData.groupId,
+                  groupType: GroupType.Split,
+                  groupName: group.name,
+                  maxStudents: parseInt(group.maxStudents?.toString() || '30'),
+                  academicYear: formData.academicYear || selectedYear,
+                  semester: parseInt(formData.semester?.toString()) || selectedSemester,
+                  isActive: true
+                });
+                updatedSplit.push(newSlot);
+              }
+              
+              if (updatedSplit.length > 0) {
+                setTimeSlots(prev => {
+                  const filtered = prev.filter(slot => slot.groupId !== formData.groupId);
+                  return [...filtered, ...updatedSplit];
+                });
+                
+                await checkConflicts();
+                showAlert('success', `Split class updated with ${updatedSplit.length} groups successfully`);
+              } else {
+                showAlert('error', 'No groups were updated');
+                return;
+              }
+              break;
           }
           break;
       }
@@ -1286,9 +1629,28 @@ const handleMarkAttendance = async (attendanceData: Partial<Attendance>[]) => {
     for (const conflictData of newConflicts) {
       const created = await db.create<Conflict>('conflicts', conflictData);
       createdConflicts.push(created);
+      
+      // Add notification for each conflict
+      const conflictType = conflictData.type === ConflictType.Room 
+        ? '🚪 Room' 
+        : conflictData.type === ConflictType.Faculty 
+        ? '👨‍🏫 Faculty' 
+        : '👥 Course';
+      
+      addConflictNotification(
+        `${conflictType} Conflict Detected`,
+        conflictData.description,
+        conflictData.severity === ConflictSeverity.High ? 'error' : 'warning',
+        conflictData.details
+      );
     }
 
     setConflicts(createdConflicts);
+    
+    // Show summary notification if conflicts detected
+    if (createdConflicts.length > 0) {
+      showAlert('warning', `⚠️ ${createdConflicts.length} conflict(s) detected in the schedule`);
+    }
   };
 
   // Generate Timetable Algorithm
@@ -1661,6 +2023,7 @@ const handleMarkAttendance = async (attendanceData: Partial<Attendance>[]) => {
               rooms={rooms}
               conflicts={conflicts}
               departments={departments}
+              programs={programs}
               students={students}
               attendance={attendance}
               currentUser={currentUser}
@@ -1814,6 +2177,13 @@ const handleMarkAttendance = async (attendanceData: Partial<Attendance>[]) => {
         rooms={rooms}
         timeSlots={timeSlots}
         getDayName={getDayName}
+      />
+
+      {/* Conflict Notification Center */}
+      <ConflictNotificationCenter
+        notifications={conflictNotifications}
+        onDismiss={(id) => setConflictNotifications(prev => prev.filter(n => n.id !== id))}
+        onClearAll={() => setConflictNotifications([])}
       />
     </div>
   );

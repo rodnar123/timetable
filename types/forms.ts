@@ -125,7 +125,7 @@ export interface SplitClassGroup {
   roomId: string;
   facultyId: string;
   maxStudents: number;
-  overrideTime?: boolean;
+  dayOfWeek?: number;
   startTime?: string;
   endTime?: string;
 }
@@ -133,6 +133,7 @@ export interface SplitClassGroup {
 // Split Class Form Data
 export interface SplitClassFormData extends BaseFormData {
   courseId: string;
+  programId: string;
   facultyId: string;
   departmentId: string;
   dayOfWeek: number;
@@ -149,9 +150,10 @@ export interface SplitClassFormData extends BaseFormData {
   };
 }
 
-// Joint Session Form Data
+// Joint Session Form Data - ONE course taught to multiple programs/year levels
 export interface JointSessionFormData extends BaseFormData {
-  courseIds: string[];
+  courseId: string; // Single course
+  programGroups: Array<{ id: string; programId: string; yearLevel: number }>; // Multiple program/year level combinations
   facultyId: string;
   roomId: string;
   dayOfWeek: number;

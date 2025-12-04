@@ -1,10 +1,11 @@
 import React, { useEffect } from 'react';
 import { Department, Program } from '@/types/database';
 import { CourseFormData } from '@/types/forms';
-import { BookOpen, Hash, Calendar, CreditCard, Palette, FileText, Tag } from 'lucide-react';
+import { BookOpen, Hash, Calendar, CreditCard, Palette, FileText, Tag, CheckCircle, AlertCircle } from 'lucide-react';
 import { validateCourseForm, ValidationError } from '@/utils/formValidation';
 import { useFormValidation } from '@/hooks/useFormValidation';
 import FieldError, { InputField } from '@/components/common/FieldError';
+import { ModernInput, ModernSelect, ModernTextarea, FormSection, FormGrid } from '@/components/common/ModernFormElements';
 
 interface CourseFormProps {
   formData: CourseFormData;
@@ -98,252 +99,190 @@ export default function CourseForm({ formData, setFormData, departments, program
   return (
     <div className="space-y-6">
       {/* Basic Course Information */}
-      <div>
-        <h3 className="text-lg font-semibold text-gray-800 mb-4 flex items-center gap-2">
-          <BookOpen className="w-5 h-5 text-gray-600" />
-          Course Information
-        </h3>
-        
-        <div className="space-y-4">
-          <div className="grid grid-cols-2 gap-4">
-            <InputField 
-              label="Course Code" 
-              required 
-              error={getFieldError('code')}
-            >
-              <input
-                type="text"
-                value={formData.code || ''}
-                onChange={(e) => setFormData({ ...formData, code: e.target.value.toUpperCase() })}
-                className={`w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 ${
-                  hasFieldError('code') ? 'border-red-300' : 'border-gray-300'
-                }`}
-                placeholder="e.g., CS101"
-                required
-              />
-            </InputField>
-            <InputField 
-              label="Course Name" 
-              required 
-              error={getFieldError('name')}
-            >
-              <input
-                type="text"
-                value={formData.name || ''}
-                onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                className={`w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 ${
-                  hasFieldError('name') ? 'border-red-300' : 'border-gray-300'
-                }`}
-                placeholder="e.g., Introduction to Programming"
-                required
-              />
-            </InputField>
-          </div>
+      <FormSection icon={BookOpen} title="Course Information" description="Enter course code and name">
+        <FormGrid columns={2}>
+          <ModernInput 
+            label="Course Code" 
+            placeholder="e.g., CS101"
+            value={formData.code || ''}
+            onChange={(e) => setFormData({ ...formData, code: e.target.value.toUpperCase() })}
+            error={getFieldError('code')}
+            required
+            helperText="Unique course identifier (3-10 characters)"
+          />
+          <ModernInput 
+            label="Course Name" 
+            placeholder="e.g., Introduction to Programming"
+            value={formData.name || ''}
+            onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+            error={getFieldError('name')}
+            required
+            helperText="Full name of the course"
+          />
+        </FormGrid>
 
-          {/* Color Selection */}
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2 items-center gap-2">
-              <Palette className="w-4 h-4 text-gray-400" />
-              Course Color
-            </label>
-            <div className="flex gap-2 flex-wrap">
-              {colorOptions.map((color) => (
-                <button
-                  key={color.value}
-                  type="button"
-                  onClick={() => setFormData({ ...formData, color: color.value })}
-                  className={`w-10 h-10 rounded-lg ${color.value} border-2 ${
-                    formData.color === color.value ? 'border-gray-800' : 'border-transparent'
-                  } hover:scale-110 transition-transform`}
-                  title={color.name}
-                />
-              ))}
-            </div>
+        {/* Color Selection */}
+        <div className="mt-6 pt-6 border-t border-slate-200">
+          <label className="block text-sm font-semibold text-slate-900 mb-3 flex items-center gap-2">
+            <Palette className="w-4 h-4 text-cyan-600" />
+            Course Color
+            <span className="text-xs text-slate-500 font-normal">Used in calendar view</span>
+          </label>
+          <div className="flex gap-2 flex-wrap">
+            {colorOptions.map((color) => (
+              <button
+                key={color.value}
+                type="button"
+                onClick={() => setFormData({ ...formData, color: color.value })}
+                className={`w-10 h-10 rounded-lg ${color.value} border-2 transition-all hover:scale-110 ${
+                  formData.color === color.value ? 'border-slate-800 ring-2 ring-slate-400' : 'border-transparent'
+                }`}
+                title={color.name}
+              />
+            ))}
           </div>
         </div>
-      </div>
+      </FormSection>
 
       {/* Academic Assignment */}
-      <div>
-        <h3 className="text-lg font-semibold text-gray-800 mb-4">Academic Assignment</h3>
-        
-        <div className="space-y-4">
-          <div className="grid grid-cols-2 gap-4">
-            <InputField 
-              label="Department" 
-              required 
-              error={getFieldError('departmentId')}
-            >
-              <select
-                value={formData.departmentId || ''}
-                onChange={handleDepartmentChange}
-                className={`w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 ${
-                  hasFieldError('departmentId') ? 'border-red-300' : 'border-gray-300'
-                }`}
-                required
-              >
-                <option value="">Select Department</option>
-                {departments.map(dept => (
-                  <option key={dept.id} value={dept.id}>{dept.name}</option>
-                ))}
-              </select>
-            </InputField>
-            <InputField 
-              label="Program" 
-              required 
-              error={getFieldError('programId')}
-            >
-              <select
-                value={formData.programId || ''}
-                onChange={(e) => setFormData({ ...formData, programId: e.target.value })}
-                className={`w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 ${
-                  hasFieldError('programId') ? 'border-red-300' : 'border-gray-300'
-                }`}
-                required
-                disabled={!formData.departmentId}
-              >
-                <option value="">
-                  {formData.departmentId ? 'Select Program' : 'Select department first'}
-                </option>
-                {availablePrograms.map(prog => (
-                  <option key={prog.id} value={prog.id}>{prog.name}</option>
-                ))}
-              </select>
-              {formData.departmentId && availablePrograms.length === 0 && (
-                <div className="text-xs text-amber-600 mt-1">No programs in this department</div>
-              )}
-            </InputField>
-          </div>
+      <FormSection icon={Hash} title="Academic Assignment">
+        <FormGrid columns={2}>
+          <ModernSelect
+            label="Department"
+            value={formData.departmentId || ''}
+            onChange={handleDepartmentChange}
+            error={getFieldError('departmentId')}
+            required
+            options={[
+              { value: '', label: 'Select Department' },
+              ...departments.map(dept => ({ value: dept.id, label: dept.name }))
+            ]}
+          />
+          <ModernSelect
+            label="Program"
+            value={formData.programId || ''}
+            onChange={(e) => setFormData({ ...formData, programId: e.target.value })}
+            error={getFieldError('programId')}
+            required
+            disabled={!formData.departmentId}
+            options={[
+              { value: '', label: formData.departmentId ? 'Select Program' : 'Select department first' },
+              ...availablePrograms.map(prog => ({ value: prog.id, label: prog.name }))
+            ]}
+          />
+        </FormGrid>
 
-          <div className="grid grid-cols-3 gap-4">
-            <InputField 
-              label="Credits" 
-              required 
-              error={getFieldError('credits')}
-            >
-              <input
-                type="number"
-                value={formData.credits || ''}
-                onChange={handleCreditsChange}
-                className={`w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 ${
-                  hasFieldError('credits') ? 'border-red-300' : 'border-gray-300'
-                }`}
-                placeholder="e.g., 3"
-                min="1"
-                max="6"
-                required
-              />
-            </InputField>
-            
-            <InputField 
-              label="Year Level" 
-              required 
-              error={getFieldError('yearLevel')}
-            >
-              <select
-                value={formData.yearLevel?.toString() || ''}
-                onChange={handleYearLevelChange}
-                className={`w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 ${
-                  hasFieldError('yearLevel') ? 'border-red-300' : 'border-gray-300'
-                }`}
-                required
-              >
-                <option value="">Select Year</option>
-                <option value="1">Year 1</option>
-                <option value="2">Year 2</option>
-                <option value="3">Year 3</option>
-                <option value="4">Year 4</option>
-              </select>
-              <p className="text-xs text-gray-500 mt-1">
-                The year level when students take this course
-              </p>
-            </InputField>
-            
-            <InputField 
-              label="Semester" 
-              required 
-              error={getFieldError('semester')}
-            >
-              <select
-                value={formData.semester?.toString() || ''}
-                onChange={handleSemesterChange}
-                className={`w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 ${
-                  hasFieldError('semester') ? 'border-red-300' : 'border-gray-300'
-                }`}
-                required
-              >
-                <option value="">Select Semester</option>
-                <option value="1">Semester 1</option>
-                <option value="2">Semester 2</option>
-              </select>
-            </InputField>
+        {formData.departmentId && availablePrograms.length === 0 && (
+          <div className="mt-4 p-3 bg-amber-50 border border-amber-200 rounded-lg flex gap-2">
+            <AlertCircle className="w-4 h-4 text-amber-600 flex-shrink-0 mt-0.5" />
+            <p className="text-sm text-amber-800">No programs available in this department</p>
           </div>
-        </div>
-      </div>
+        )}
+      </FormSection>
+
+      {/* Schedule and Credits */}
+      <FormSection icon={Calendar} title="Schedule & Credits">
+        <FormGrid columns={3}>
+          <ModernInput
+            label="Credits"
+            type="number"
+            placeholder="e.g., 3"
+            value={formData.credits || ''}
+            onChange={handleCreditsChange}
+            error={getFieldError('credits')}
+            required
+            min="1"
+            max="6"
+            helperText="Credit points (1-6)"
+          />
+          <ModernSelect
+            label="Year Level"
+            value={formData.yearLevel?.toString() || ''}
+            onChange={handleYearLevelChange}
+            error={getFieldError('yearLevel')}
+            required
+            options={[
+              { value: '', label: 'Select Year' },
+              { value: '1', label: 'Year 1' },
+              { value: '2', label: 'Year 2' },
+              { value: '3', label: 'Year 3' },
+              { value: '4', label: 'Year 4' }
+            ]}
+          />
+          <ModernSelect
+            label="Semester"
+            value={formData.semester?.toString() || ''}
+            onChange={handleSemesterChange}
+            error={getFieldError('semester')}
+            required
+            options={[
+              { value: '', label: 'Select Semester' },
+              { value: '1', label: 'Semester 1' },
+              { value: '2', label: 'Semester 2' }
+            ]}
+          />
+        </FormGrid>
+      </FormSection>
 
       {/* Course Details */}
-      <div>
-        <h3 className="text-lg font-semibold text-gray-800 mb-4">Course Details</h3>
+      <FormSection icon={Tag} title="Course Type & Details">
         <div className="space-y-4">
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2 items-center gap-2">
-              <Tag className="w-4 h-4 text-gray-400" />
+            <label className="block text-sm font-semibold text-slate-900 mb-3 flex items-center gap-2">
+              <Tag className="w-4 h-4 text-cyan-600" />
               Course Type
             </label>
-            <div className="flex gap-4">
-              <label className="flex items-center">
+            <div className="flex gap-6">
+              <label className="flex items-center gap-2 cursor-pointer group">
                 <input
                   type="radio"
                   name="isCore"
                   checked={formData.isCore === true}
                   onChange={() => setFormData({ ...formData, isCore: true })}
-                  className="mr-2"
+                  className="w-4 h-4 text-cyan-600 focus:ring-2 focus:ring-cyan-500"
                 />
-                <span className="text-sm">Core Course</span>
+                <span className="text-sm font-medium text-slate-700 group-hover:text-slate-900">Core Course</span>
               </label>
-              <label className="flex items-center">
+              <label className="flex items-center gap-2 cursor-pointer group">
                 <input
                   type="radio"
                   name="isCore"
                   checked={formData.isCore === false}
                   onChange={() => setFormData({ ...formData, isCore: false })}
-                  className="mr-2"
+                  className="w-4 h-4 text-cyan-600 focus:ring-2 focus:ring-cyan-500"
                 />
-                <span className="text-sm">Elective Course</span>
+                <span className="text-sm font-medium text-slate-700 group-hover:text-slate-900">Elective Course</span>
               </label>
             </div>
           </div>
 
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2 items-center gap-2">
-              <FileText className="w-4 h-4 text-gray-400" />
-              Description
-            </label>
-            <textarea
-              value={formData.description || ''}
-              onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-              rows={4}
-              placeholder="Course description..."
-            />
-          </div>
+          <ModernTextarea
+            label="Description"
+            placeholder="Enter course description..."
+            value={formData.description || ''}
+            onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+            rows={4}
+          />
         </div>
-      </div>
+      </FormSection>
 
       {/* Form Summary */}
       {formData.code && formData.name && formData.programId && (
-        <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
-          <h4 className="text-sm font-semibold text-blue-900 mb-2">Course Summary</h4>
-          <div className="text-sm text-blue-800 space-y-1">
-            <p><span className="font-medium">Code:</span> {formData.code}</p>
-            <p><span className="font-medium">Name:</span> {formData.name}</p>
-            <p><span className="font-medium">Program:</span> {programs.find(p => p.id === formData.programId)?.name}</p>
-            <p><span className="font-medium">Schedule:</span> Year {formData.yearLevel || 1}, Semester {formData.semester || 1}</p>
-            <p><span className="font-medium">Credits:</span> {formData.credits || 'Not set'}</p>
-            <p><span className="font-medium">Type:</span> {formData.isCore ? 'Core' : formData.isCore === false ? 'Elective' : 'Not set'}</p>
+        <div className="bg-gradient-to-br from-cyan-50 via-blue-50 to-indigo-50 border border-cyan-200 rounded-lg p-4 shadow-sm">
+          <h4 className="text-sm font-semibold text-slate-900 mb-3 flex items-center gap-2">
+            <CheckCircle className="w-4 h-4 text-cyan-600" />
+            Course Summary
+          </h4>
+          <div className="text-sm text-slate-700 space-y-1.5">
+            <p><span className="font-semibold text-slate-900">Code:</span> {formData.code}</p>
+            <p><span className="font-semibold text-slate-900">Name:</span> {formData.name}</p>
+            <p><span className="font-semibold text-slate-900">Program:</span> {programs.find(p => p.id === formData.programId)?.name}</p>
+            <p><span className="font-semibold text-slate-900">Schedule:</span> Year {formData.yearLevel || 1}, Semester {formData.semester || 1}</p>
+            <p><span className="font-semibold text-slate-900">Credits:</span> {formData.credits || 'Not set'}</p>
+            <p><span className="font-semibold text-slate-900">Type:</span> {formData.isCore ? 'Core' : formData.isCore === false ? 'Elective' : 'Not set'}</p>
             {formData.color && (
               <p className="flex items-center gap-2">
-                <span className="font-medium">Color:</span>
+                <span className="font-semibold text-slate-900">Color:</span>
                 <span className={`w-4 h-4 rounded ${formData.color}`}></span>
               </p>
             )}

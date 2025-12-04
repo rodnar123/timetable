@@ -27,48 +27,58 @@ export default function Settings({
     <motion.div
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
-      className="space-y-6"
+      className="space-y-8"
     >
-      <h2 className="text-3xl font-bold text-gray-800">Settings</h2>
+      <motion.div initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }}>
+        <h1 className="text-4xl font-bold bg-gradient-to-r from-slate-600 to-slate-800 bg-clip-text text-transparent mb-2">Settings</h1>
+        <p className="text-slate-600 font-medium">Manage system preferences and configurations</p>
+      </motion.div>
 
-      <div className="bg-white rounded-xl shadow-lg divide-y">
-        <div className="p-6">
-          <h3 className="text-lg font-semibold mb-4">General Settings</h3>
-          <div className="space-y-4">
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">Academic Year</label>
-              <select
-                value={selectedYear}
-                onChange={(e) => setSelectedYear(e.target.value)}
-                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-              >
-                <option value="2025">2025</option>
-                <option value="2024">2024</option>
-                <option value="2026">2026</option>
-              </select>
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">Current Semester</label>
-              <select
-                value={selectedSemester}
-                onChange={(e) => setSelectedSemester(Number(e.target.value))}
-                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-              >
-                <option value={1}>Semester 1</option>
-                <option value={2}>Semester 2</option>
-              </select>
-            </div>
+      <div className="bg-gradient-to-br from-slate-50 to-slate-100 rounded-2xl shadow-lg overflow-hidden border border-slate-200">
+        <div className="p-8 space-y-8">
+          <div>
+            <h3 className="text-lg font-bold text-slate-900 mb-6 flex items-center gap-2">
+              <div className="w-1 h-6 bg-slate-700 rounded-full"></div>
+              General Settings
+            </h3>
+            <div className="space-y-6 bg-white p-6 rounded-xl">
+              <div>
+                <label className="block text-sm font-semibold text-slate-700 mb-3 uppercase tracking-wide">Academic Year</label>
+                <select
+                  value={selectedYear}
+                  onChange={(e) => setSelectedYear(e.target.value)}
+                  className="w-full px-4 py-3 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-slate-600 bg-white font-medium"
+                >
+                  <option value="2025">2025</option>
+                  <option value="2024">2024</option>
+                  <option value="2026">2026</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-sm font-semibold text-slate-700 mb-3 uppercase tracking-wide">Current Semester</label>
+                <select
+                  value={selectedSemester}
+                  onChange={(e) => setSelectedSemester(Number(e.target.value))}
+                  className="w-full px-4 py-3 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-slate-600 bg-white font-medium"
+                >
+                  <option value={1}>Semester 1</option>
+                  <option value={2}>Semester 2</option>
+                </select>
+              </div>
           </div>
         </div>
 
-        <div className="p-6">
-          <h3 className="text-lg font-semibold mb-4">Data Management</h3>
-          <div className="space-y-4">
+        <div className="p-8">
+          <h3 className="text-lg font-bold text-slate-900 mb-6 flex items-center gap-2">
+            <div className="w-1 h-6 bg-slate-700 rounded-full"></div>
+            Data Management
+          </h3>
+          <div className="space-y-4 bg-white p-6 rounded-xl">
             <button
               onClick={handleExport}
-              className="w-full px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors flex items-center justify-center gap-2"
+              className="w-full px-6 py-3 bg-gradient-to-r from-green-600 to-green-700 text-white rounded-xl hover:shadow-lg transition-all duration-200 font-semibold flex items-center justify-center gap-2"
             >
-              <Download className="w-4 h-4" />
+              <Download className="w-5 h-5" />
               Export All Data
             </button>
             <label className="w-full">
@@ -78,43 +88,47 @@ export default function Settings({
                 onChange={handleImport}
                 className="hidden"
               />
-              <div className="w-full px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors flex items-center justify-center gap-2 cursor-pointer">
-                <Upload className="w-4 h-4" />
+              <span className="w-full px-6 py-3 bg-gradient-to-r from-green-600 to-emerald-600 text-white rounded-xl hover:shadow-lg transition-all duration-200 font-semibold flex items-center justify-center gap-2 cursor-pointer">
+                <Upload className="w-5 h-5" />
                 Import Data
-              </div>
+              </span>
             </label>
             <button
               onClick={onRunDiagnostics}
-              className="w-full px-4 py-2 bg-yellow-600 text-white rounded-lg hover:bg-yellow-700 transition-colors flex items-center justify-center gap-2"
+              className="w-full px-6 py-3 bg-gradient-to-r from-amber-600 to-amber-700 text-white rounded-xl hover:shadow-lg transition-all duration-200 font-semibold flex items-center justify-center gap-2"
             >
               Run Diagnostics
             </button>
             <button
               onClick={onClearDatabase}
-              className="w-full px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors flex items-center justify-center gap-2"
+              className="w-full px-6 py-3 bg-gradient-to-r from-red-600 to-rose-600 text-white rounded-xl hover:shadow-lg transition-all duration-200 font-semibold flex items-center justify-center gap-2"
             >
               Clear Database
             </button>
           </div>
         </div>
 
-        <div className="p-6">
-          <h3 className="text-lg font-semibold mb-4">System Information</h3>
-          <div className="space-y-2 text-sm">
-            <div className="flex justify-between">
-              <span className="text-gray-500">Version:</span>
-              <span className="text-gray-700">1.0.0</span>
+        <div className="p-8">
+          <h3 className="text-lg font-bold text-slate-900 mb-6 flex items-center gap-2">
+            <div className="w-1 h-6 bg-slate-700 rounded-full"></div>
+            System Information
+          </h3>
+          <div className="space-y-3 bg-white p-6 rounded-xl">
+            <div className="flex justify-between py-3 border-b border-slate-200 last:border-b-0">
+              <span className="font-semibold text-slate-700">Version:</span>
+              <span className="text-slate-900 font-medium">1.0.0</span>
             </div>
-            <div className="flex justify-between">
-              <span className="text-gray-500">Database:</span>
-              <span className="text-gray-700">IndexedDB (Local)</span>
+            <div className="flex justify-between py-3 border-b border-slate-200 last:border-b-0">
+              <span className="font-semibold text-slate-700">Database:</span>
+              <span className="text-slate-900 font-medium">IndexedDB (Local)</span>
             </div>
-            <div className="flex justify-between">
-              <span className="text-gray-500">Last Backup:</span>
-              <span className="text-gray-700">{new Date().toLocaleDateString()}</span>
+            <div className="flex justify-between py-3 border-b border-slate-200 last:border-b-0">
+              <span className="font-semibold text-slate-700">Last Backup:</span>
+              <span className="text-slate-900 font-medium">{new Date().toLocaleDateString()}</span>
             </div>
           </div>
         </div>
+      </div>
       </div>
     </motion.div>
   );
